@@ -54,6 +54,8 @@ export function toInstrumentLightcurveData(
       dec_uncertainty: group.map((m) => m.dec_uncertainty ?? 0),
       flux: group.map((m) => m.flux),
       flux_err: group.map((m) => m.flux_err),
+      flags: group.map((m) => m.flags),
+      flag_overrides: group.map((m) => m.flag_overrides),
       extra: group.map((m) => m.extra ?? null),
     };
   }

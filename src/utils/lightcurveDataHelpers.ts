@@ -1,4 +1,13 @@
 import { BaseScatterData } from '../components/Lightcurve';
+import { BaseLightcurveMeasurements } from '../types';
+
+/** Effective unsigned 32-bit mask, including when bit 31 is set. */
+export function activeFlags(
+  { flags, flag_overrides }: BaseLightcurveMeasurements,
+  index: number
+): number {
+  return (flags[index] & ~flag_overrides[index]) >>> 0;
+}
 
 /**
  * Returns a clean marker object used for setting/resetting marker styles in a scatterplot

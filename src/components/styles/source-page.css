@@ -75,7 +75,30 @@
 
 .data-access-container {
   margin-top: 1.25em;
+  max-width: 100%;
+}
+
+.data-access-container .table-wrapper {
+  width: 100%;
   overflow-x: auto;
+}
+
+.data-access-container .fit-content-table {
+  width: 100%;
+}
+
+.data-access-container table th,
+.data-access-container table td {
+  padding: 4px 6px;
+}
+
+.data-access-container table th,
+.data-access-container table td:last-child {
+  white-space: normal;
+}
+
+.data-access-container table td:last-child {
+  overflow-wrap: anywhere;
 }
 
 .source-section-h3 {

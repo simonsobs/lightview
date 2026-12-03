@@ -58,7 +58,7 @@ The toggle works in both binned and unbinned mode. The binned **Start time** and
 
 Click a point to open a details panel for that measurement. Its header names the module and frequency, and the panel shows:
 
-- **Time**, **Flux Density** (with uncertainty) and **Flags**.
+- **Time**, **Flux Density** (with uncertainty), **Active flags** and any **Metadata labels**.
 - An image cutout of the map around the source for that measurement. _Cutout Not Found_ appears if there isn't one.
 - A **Download as** control to download the cutout as PNG, FITS or HDF5.
 
@@ -66,11 +66,13 @@ The clicked point is outlined so you can see which measurement the panel describ
 
 ### Flagged observations
 
-Flagged observations are hidden by default. Use the **Hide Flagged Observations / Show All Observations** toggle above the plot to show them. When they're shown, flagged points have a red outline, and their flags are listed in the details panel and the data table.
+Each measurement has a 32-bit flag mask and an override mask. A flag is active when its bit is set and the corresponding override bit is clear. The details panel and data table show the active mask as a decimal integer. Zero means all flags are clear or overridden. Text labels are metadata and have no effect on flag status.
+
+The unbinned plot hides flagged observations by default. Use the **Hide Flagged Observations / Show All Observations** toggle above the plot to show them with a red outline.
 
 ### Binned and unbinned data
 
-The plot shows every individual measurement by default (**Unbinned**). To average measurements over time windows instead:
+The plot starts in **Unbinned** mode. To average measurements over time windows:
 
 1. Switch the toggle above the plot to **Binned**.
 2. Choose a **Start time** and **End time**.
@@ -78,11 +80,11 @@ The plot shows every individual measurement by default (**Unbinned**). To averag
 
 The plot loads once both dates are set, and reloads whenever you change a date or the strategy. In binned mode:
 
-- Each point is an average over one bin, colored by frequency.
+- Each point is an average over one bin, colored by frequency. Bins exclude measurements with any active flag and include measurements whose flags are fully overridden. The unbinned visibility toggle has no effect on these averages.
 - Points can't be clicked, since a bin has no single measurement, cutout or flags.
-- If no measurements fall within the date range, the plot area says so.
+- If no eligible measurements fall within the date range, the plot area says so.
 
-Switch the toggle back to **Unbinned** to return to individual measurements.
+Switch back to **Unbinned** to return to individual measurements with the previous flag visibility setting.
 
 ### Browsers without WebGL
 
@@ -115,7 +117,8 @@ At the bottom of the page is a table of every measurement in the light curve:
 | **RA**, **Dec**              | Measured position (degrees)                      |
 | **Flux Density**             | Flux density (mJy), to three significant figures |
 | **Flux Density Uncertainty** | Uncertainty (mJy), to three significant figures  |
-| **Flags**                    | Any flags on the measurement, or `n/a`           |
+| **Fkags**                    | Measurement flag mask after applying overrides   |
+| **Metadata labels**          | Text labels on the measurement, or `n/a`         |
 
 - The table starts sorted by time, oldest first. Click any column header to sort by that column.
 - Hover over a flux value to see it at full precision.

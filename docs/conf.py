@@ -6,9 +6,9 @@
 # -- Project information -----------------------------------------------------
 # https://www.sphinx-doc.org/en/master/usage/configuration.html#project-information
 
-project = 'LightView'
-copyright = '2025, Jeremy Myers, Josh Borrow'
-author = 'Jeremy Myers, Josh Borrow'
+project = "LightView"
+copyright = "2025, Jeremy Myers, Josh Borrow"
+author = "Jeremy Myers, Josh Borrow"
 
 # -- General configuration ---------------------------------------------------
 # https://www.sphinx-doc.org/en/master/usage/configuration.html#general-configuration
@@ -19,7 +19,7 @@ extensions = [
 ]
 
 myst_enable_extensions = [
-    "attrs_inline",   # enable inline {key=val} attributes for images/links/spans
+    "attrs_inline",  # enable inline {key=val} attributes for images/links/spans
 ]
 
 # Generate anchors for h1-h3 so pages can link to sections, e.g. search-page.md#search-by-id
@@ -31,12 +31,12 @@ source_suffix = {
     ".md": "markdown",
 }
 
-templates_path = ['_templates']
-exclude_patterns = ['_build', 'Thumbs.db', '.DS_Store']
+templates_path = ["_templates"]
+exclude_patterns = ["_build", "Thumbs.db", ".DS_Store"]
 
 # -- Options for HTML output -------------------------------------------------
 # https://www.sphinx-doc.org/en/master/usage/configuration.html#options-for-html-output
 
-html_theme = 'alabaster'
-html_static_path = ['_static']
+html_theme = "alabaster"
+html_static_path = ["_static"]
 html_css_files = ["custom.css"]
