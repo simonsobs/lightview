@@ -45,7 +45,7 @@ The header shows the source ID, its position, the number of detections and the t
 A flux (mJy) versus time plot of the source's detections. Color shows frequency and marker shape shows optics tube. It works like the [source page light curve](source-page.md#light-curve), with these differences:
 
 - There's no flagged-observations toggle and no binned mode.
-- Flags on unassigned detections usually record where the data came from, not a problem with the measurement. So every detection is plotted, and none get a red outline.
+- Every detection is plotted. A red outline marks an active numeric flag. The details panel also shows any text metadata labels, such as the origin of the detection.
 - Clicking a point shows its details, but cutouts aren't available for unassigned detections yet. The panel shows _Cutout Not Found_.
 
 ### Sky position

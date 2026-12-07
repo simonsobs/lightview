@@ -9,7 +9,7 @@ import { ColumnDef, InitialTableState } from '@tanstack/react-table';
 import { DATA_EXT_OPTIONS } from '../configs/constants';
 import { DownloadIcon } from './icons/DownloadIcon';
 import { lightcurveApi } from '../api/client';
-import { toMJD } from '../utils/lightcurveDataHelpers';
+import { activeFlags, toMJD } from '../utils/lightcurveDataHelpers';
 
 type LightcurveTableData = {
   id: string;
@@ -21,7 +21,8 @@ type LightcurveTableData = {
   dec: number;
   flux: number;
   flux_err: number;
-  flags: string[];
+  activeFlags: number;
+  metadataLabels: string[];
 };
 
 /** Renders the lightcurve data used in the Lightcurve plot as a table instead */
@@ -47,7 +48,8 @@ export function LightcurveDataTable({
           dec: lightcurveData.lightcurves[k].dec[idx],
           flux: lightcurveData.lightcurves[k].flux[idx],
           flux_err: lightcurveData.lightcurves[k].flux_err[idx],
-          flags: lightcurveData.lightcurves[k].extra[idx]?.flags ?? [],
+          activeFlags: activeFlags(lightcurveData.lightcurves[k], idx),
+          metadataLabels: lightcurveData.lightcurves[k].extra[idx]?.flags ?? [],
         });
       });
     });
@@ -59,13 +61,11 @@ export function LightcurveDataTable({
       {
         header: 'ID',
         accessorFn: (row) => row.id,
-        size: 310,
       },
       {
         header: 'Time (Date)',
         accessorKey: 'date-time',
         accessorFn: (row) => row.dateTime,
-        size: 160,
         sortingFn: (rowA, rowB) =>
           rowA.original.timeParsed - rowB.original.timeParsed,
       },
@@ -73,7 +73,6 @@ export function LightcurveDataTable({
         header: 'Time (MJD)',
         accessorKey: 'mjd-time',
         accessorFn: (row) => row.mjdTime.toFixed(5),
-        size: 160,
         sortingFn: (rowA, rowB) =>
           rowA.original.mjdTime - rowB.original.mjdTime,
       },
@@ -82,19 +81,16 @@ export function LightcurveDataTable({
         accessorFn: (row) => row.frequency,
         sortingFn: (rowA, rowB) =>
           rowA.original.frequency - rowB.original.frequency,
-        size: 100,
       },
       {
         header: 'RA',
         accessorFn: (row) => row.ra.toFixed(3),
         sortingFn: (rowA, rowB) => rowA.original.ra - rowB.original.ra,
-        size: 60,
       },
       {
         header: 'Dec',
         accessorFn: (row) => row.dec.toFixed(3),
         sortingFn: (rowA, rowB) => rowA.original.dec - rowB.original.dec,
-        size: 60,
       },
       {
         header: 'Flux Density',
@@ -104,7 +100,6 @@ export function LightcurveDataTable({
           return <span title={String(value)}>{value.toPrecision(3)}</span>;
         },
         sortingFn: (rowA, rowB) => rowA.original.flux - rowB.original.flux,
-        size: 60,
       },
       {
         header: 'Flux Density Uncertainty',
@@ -115,11 +110,14 @@ export function LightcurveDataTable({
         },
         sortingFn: (rowA, rowB) =>
           rowA.original.flux_err - rowB.original.flux_err,
-        size: 120,
       },
       {
         header: 'Flags',
-        accessorFn: (row) => (row.flags.length ? row.flags.join(', ') : 'n/a'),
+        accessorFn: (row) => row.activeFlags,
+      },
+      {
+        header: 'Metadata Labels',
+        accessorFn: (row) => row.metadataLabels.join(', ') || 'n/a',
       },
     ] as ColumnDef<LightcurveTableData>[];
   }, []);
@@ -175,6 +173,7 @@ export function LightcurveDataTable({
         initialState={initialState}
         paginationControlsPosition="top"
         className="themed-table"
+        fitContent
       />
     </div>
   );

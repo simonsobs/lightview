@@ -36,12 +36,7 @@ export function UnassignedLightcurvePlot({
       legendBottomRowYOffset={1.1}
       hideStrategyToggle
       hideFlaggedObsToggle
-      // Unlike an assigned source's review flags, an unassigned measurement's extra.flags can
-      // carry simulation/provenance tags (see toInstrumentLightcurveData) rather than "this point
-      // is bad"; in practice nearly every point ends up flagged, so there's neither a toggle to
-      // hide them nor a red outline calling them out; both would be meaningless here.
       defaultHideFlaggedData={false}
-      showFlaggedMarkerStyling={false}
     />
   );
 }

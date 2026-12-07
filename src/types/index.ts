@@ -174,18 +174,20 @@ export type UnassignedFluxMeasurement = {
   dec_uncertainty?: number;
   flux: number;
   flux_err: number;
+  flags: number;
+  flag_overrides: number;
   extra?: {
     flags: string[];
     map_id?: string;
     simulation_scenaior?: string;
-  };
+  } | null;
 };
 
 type ExtraDictionary = {
   flags: string[];
 } | null;
 
-type BaseLightcurveMeasurements = {
+export type BaseLightcurveMeasurements = {
   frequency: number;
   source_id: string;
   measurement_id: string[];
@@ -197,6 +199,8 @@ type BaseLightcurveMeasurements = {
   dec_uncertainty: number[];
   flux: number[];
   flux_err: number[];
+  flags: number[];
+  flag_overrides: number[];
   extra: ExtraDictionary[];
 };
 

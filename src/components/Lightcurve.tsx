@@ -34,6 +34,7 @@ import { useQuery } from '../hooks/useQuery';
 import { useDebouncedValue } from '../hooks/useDebouncedValue';
 import { useWebGLContextRecovery } from '../hooks/useWebGLContextRecovery';
 import {
+  activeFlags,
   generateBaseMarkerConfig,
   toMJD,
 } from '../utils/lightcurveDataHelpers';
@@ -107,21 +108,20 @@ type LightcurveProps = {
   /** Whether flagged observations start out hidden; note that hiding the flagged obs toggle
    * would hold the value determined by this prop. Defaults to true. */
   defaultHideFlaggedData?: boolean;
-  /** Whether a flagged point gets the red marker outline. Defaults to true. A caller can turn it
-   * off when the styling isn't meaningful for its data, e.g. unassigned measurements */
-  showFlaggedMarkerStyling?: boolean;
   title?: string;
   subtitle?: string;
 };
 
 type ClickedMarkerData =
   | {
+      sourceId: string;
       measurementId: string;
       data: {
         x: Datum;
         y: Datum;
         flux_err: Datum;
-        flags: string[] | null;
+        activeFlags: number;
+        metadataLabels: string[];
         pageX: number;
         pageY: number;
         name: string;
@@ -148,23 +148,18 @@ export type BaseScatterData = ScatterData & {
       color: string[];
     };
   };
-  measurementId: Datum[];
   flags: Datum[];
-  /** The key of the trace's associated lightcurve object  */
-  customdata: Datum[];
+  /** Identifies the original measurement after filtering or grouping points into traces. */
+  customdata: [string, number][];
 };
 
-export type FrequencyScatterData = BaseScatterData & {
-  module: Datum[];
-};
-
-type BasePlotDatum = PlotDatum & {
+type BasePlotDatum = Omit<PlotDatum, 'customdata'> & {
+  customdata?: Datum | [string, number];
   'error_y.array': Datum;
   fullData: {
     marker: {
       color: string;
     };
-    measurementId: string;
   };
 };
 
@@ -188,24 +183,24 @@ function populatePoint(
   isFlagged: boolean,
   xAxisMode: XAxisMode
 ) {
-  data.x[idx] =
+  const pointIndex = data.x.length;
+  data.x[pointIndex] =
     xAxisMode === 'date'
       ? new Date(lightcurve.time[idx])
       : toMJD(lightcurve.time[idx]);
-  data.y[idx] = lightcurve.flux[idx];
-  data.error_y.array[idx] = lightcurve.flux_err[idx];
-  data.measurementId[idx] = lightcurve.measurement_id[idx];
-  data.flags[idx] = isFlagged ? 1 : 0;
-  data.customdata[idx] = lightcurveKey;
+  data.y[pointIndex] = lightcurve.flux[idx];
+  data.error_y.array[pointIndex] = lightcurve.flux_err[idx];
+  data.flags[pointIndex] = isFlagged ? 1 : 0;
+  data.customdata[pointIndex] = [lightcurveKey, idx];
 
   if (isFlagged) {
-    data.marker.line.color[idx] = 'red';
-    data.marker.line.width[idx] = 1.5;
+    data.marker.line.color[pointIndex] = 'red';
+    data.marker.line.width[pointIndex] = 1.5;
   } else {
-    data.marker.line.color[idx] = '#000';
+    data.marker.line.color[pointIndex] = '#000';
     // Initially all non-flagged marker lineWidths are 0 so that they do not show; rather, we set
     // a marker's lineWidth to 1 only when clicked or hovered
-    data.marker.line.width[idx] = 0;
+    data.marker.line.width[pointIndex] = 0;
   }
 }
 
@@ -214,7 +209,6 @@ function populatePoint(
  * attach, so this skips the per-module split and flag styling and just plots a color-coded
  * (frequency) series. */
 function buildBinnedTrace(
-  lightcurveKey: string,
   binned: BinnedLightcurveMeasurements,
   xAxisMode: XAxisMode
 ): BaseScatterData {
@@ -244,9 +238,8 @@ function buildBinnedTrace(
       },
     },
     hovertemplate: hoverTemplate(xAxisMode),
-    measurementId: new Array<Datum>(length).fill(''),
     flags: new Array<Datum>(length).fill(0),
-    customdata: new Array<Datum>(length).fill(lightcurveKey),
+    customdata: [] as [string, number][],
   } as BaseScatterData;
 }
 
@@ -260,7 +253,6 @@ export function Lightcurve({
   hideStrategyToggle,
   hideFlaggedObsToggle,
   defaultHideFlaggedData = true,
-  showFlaggedMarkerStyling = true,
   title,
   subtitle,
 }: LightcurveProps) {
@@ -378,7 +370,7 @@ export function Lightcurve({
       if (clickedMarkerData) {
         try {
           return await lightcurveApi.getCutoutUrl(
-            lightcurveData.source_id,
+            clickedMarkerData.sourceId,
             clickedMarkerData.measurementId,
             CUTOUT_EXT_OPTIONS[0]
           );
@@ -398,13 +390,12 @@ export function Lightcurve({
       if (!binnedLightcurveData) {
         return [];
       }
-      return Object.entries(binnedLightcurveData.lightcurves).map(
-        ([lightcurveKey, binned]) =>
-          buildBinnedTrace(lightcurveKey, binned, xAxisMode)
+      return Object.values(binnedLightcurveData.lightcurves).map((binned) =>
+        buildBinnedTrace(binned, xAxisMode)
       );
     }
 
-    const finalData: (FrequencyScatterData | BaseScatterData)[] = [];
+    const finalData: BaseScatterData[] = [];
     const legendItems: InstrumentLegendItem[] = [];
     const lightcurveKeys = Object.keys(lightcurveData.lightcurves);
     const isFrequencyLightcurve = isFrequencyLightcurveData(lightcurveData);
@@ -425,10 +416,10 @@ export function Lightcurve({
         // being an array), so a single shared trace would need a per-point color/symbol and
         // couldn't have one coherent legend name. Splitting gives each module its own
         // correctly-named, correctly-colored trace instead.
-        const tracesByModule = new Map<string, FrequencyScatterData>();
+        const tracesByModule = new Map<string, BaseScatterData>();
 
-        lightcurve.extra.forEach((extra, idx) => {
-          const isFlagged = !!(extra && 'flags' in extra && extra.flags.length);
+        lightcurve.measurement_id.forEach((_, idx) => {
+          const isFlagged = activeFlags(lightcurve, idx) !== 0;
 
           // Exclude data point if flagged and hideFlaggedData is true
           if (hideFlaggedData && isFlagged) {
@@ -470,22 +461,19 @@ export function Lightcurve({
                 },
               },
               hovertemplate: hoverTemplate(xAxisMode),
-              measurementId: [] as Datum[],
-              module: [] as Datum[],
               flags: [] as Datum[],
-              customdata: [] as Datum[],
-            } as FrequencyScatterData;
+              customdata: [] as [string, number][],
+            } as BaseScatterData;
             tracesByModule.set(module, data);
             legendItems.push({ frequency: lightcurve.frequency, module });
           }
 
-          data.module[idx] = module;
           populatePoint(
             data,
             lightcurve,
             lightcurveKey,
             idx,
-            isFlagged && showFlaggedMarkerStyling,
+            isFlagged,
             xAxisMode
           );
         });
@@ -528,15 +516,14 @@ export function Lightcurve({
             },
           },
           hovertemplate: hoverTemplate(xAxisMode),
-          measurementId: [] as Datum[],
           flags: [] as Datum[],
-          customdata: [] as Datum[],
+          customdata: [] as [string, number][],
         } as BaseScatterData;
 
         // We expect each array of data in the lightcurve's data to be equal length, so
         // we could have picked any of them to iterate over
-        lightcurve.extra.forEach((extra, idx) => {
-          const isFlagged = !!(extra && 'flags' in extra && extra.flags.length);
+        lightcurve.measurement_id.forEach((_, idx) => {
+          const isFlagged = activeFlags(lightcurve, idx) !== 0;
 
           // Exclude data point if flagged and hideFlaggedData is true
           if (hideFlaggedData && isFlagged) {
@@ -548,7 +535,7 @@ export function Lightcurve({
             lightcurve,
             lightcurveKey,
             idx,
-            isFlagged && showFlaggedMarkerStyling,
+            isFlagged,
             xAxisMode
           );
         });
@@ -582,7 +569,6 @@ export function Lightcurve({
     lightcurveData,
     hideFlaggedData,
     hiddenLegendGroups,
-    showFlaggedMarkerStyling,
     xAxisMode,
   ]);
 
@@ -705,35 +691,31 @@ export function Lightcurve({
    */
   const handleMarkerClick = useCallback(
     (e: PlotMouseEvent) => {
-      // A binned point is an aggregate over a time window; has no flags, measurement ids, or cutouts
-      // to show, so just make clicking a marker a no-op
-      if (viewMode === 'binned') {
+      const point = e.points[0] as BasePlotDatum;
+      // Only raw measurement points carry a lightcurve key and measurement index.
+      if (!Array.isArray(point.customdata)) {
         return;
       }
 
       e.event.preventDefault();
       e.event.stopPropagation();
 
-      const { x, y, curveNumber, pointIndex, data } = e.points[0];
-
-      const key = String((e.points[0] as BasePlotDatum).customdata);
+      const { x, y, curveNumber, pointIndex, data } = point;
+      const [key, index] = point.customdata;
       const clickedLightcurve = lightcurveData.lightcurves[key];
-
-      const measurementId = clickedLightcurve.measurement_id[pointIndex];
-
-      const extra = clickedLightcurve.extra[pointIndex];
-      const flags = extra != null ? extra.flags : null;
+      const measurementId = clickedLightcurve.measurement_id[index];
 
       const { name } = data;
 
-      const bandColor = (e.points[0] as BasePlotDatum).fullData.marker.color;
+      const bandColor = point.fullData.marker.color;
 
       // Create an object used for the tooltip's content and positioning
       const pointData = {
         x,
         y,
-        flux_err: (e.points[0] as BasePlotDatum)['error_y.array'],
-        flags,
+        flux_err: point['error_y.array'],
+        activeFlags: activeFlags(clickedLightcurve, index),
+        metadataLabels: clickedLightcurve.extra[index]?.flags ?? [],
         pageX: e.event.offsetX,
         pageY: e.event.offsetY,
         name,
@@ -742,6 +724,7 @@ export function Lightcurve({
       };
 
       setClickedMarkerData({
+        sourceId: clickedLightcurve.source_id,
         measurementId,
         data: pointData,
       });
@@ -749,7 +732,7 @@ export function Lightcurve({
       // style clicked marker
       handleRestyle(curveNumber, pointIndex, false);
     },
-    [handleRestyle, viewMode, lightcurveData.lightcurves]
+    [handleRestyle, lightcurveData.lightcurves]
   );
 
   const plotConfig: Partial<Config> = useMemo(() => {
@@ -784,20 +767,12 @@ export function Lightcurve({
   // once, so the plot is created once and updated in place with Plotly.react, which reuses its
   // context. A lost context triggers a full redraw when tab re-loads via useWebGLContextRecovery.
 
-  // Latest handlers, read by the listeners attached in the plot effect. Going through a ref lets
-  // those listeners be attached once per plot instance rather than re-bound on every replot.
+  // Update handlers with the displayed traces so clicks and restyles use the same measurements.
   const plotHandlersRef = useRef({
     handleRelayoutOrTooltipClose,
     handleMarkerClick,
     handleLegendClick,
   });
-  useEffect(() => {
-    plotHandlersRef.current = {
-      handleRelayoutOrTooltipClose,
-      handleMarkerClick,
-      handleLegendClick,
-    };
-  }, [handleRelayoutOrTooltipClose, handleMarkerClick, handleLegendClick]);
 
   // Whether our listeners are attached to the current plot instance; Plotly.purge drops them.
   const areListenersAttachedRef = useRef(false);
@@ -831,6 +806,11 @@ export function Lightcurve({
         setClickedMarkerData(undefined);
       }
 
+      plotHandlersRef.current = {
+        handleRelayoutOrTooltipClose,
+        handleMarkerClick,
+        handleLegendClick,
+      };
       // On an empty element Plotly.react behaves like Plotly.newPlot
       void Plotly.react(
         stablePlotlyReference,
@@ -864,6 +844,9 @@ export function Lightcurve({
     plotData,
     plotLayoutConfig,
     plotConfig,
+    handleRelayoutOrTooltipClose,
+    handleMarkerClick,
+    handleLegendClick,
     contextRecoveryCount,
     setIsDataReady,
   ]);
@@ -891,12 +874,12 @@ export function Lightcurve({
   const downloadCutout = useCallback(() => {
     if (clickedMarkerData && cutoutExtension) {
       void lightcurveApi.downloadCutout(
-        lightcurveData.source_id,
+        clickedMarkerData.sourceId,
         clickedMarkerData.measurementId,
         cutoutExtension as CutoutFileExtensions
       );
     }
-  }, [clickedMarkerData, cutoutExtension, lightcurveData.source_id]);
+  }, [clickedMarkerData, cutoutExtension]);
 
   const onFlaggedObservationChange = useCallback((e: ChangeEvent) => {
     e.stopPropagation();
@@ -963,7 +946,7 @@ export function Lightcurve({
           {subtitle && <p className="subtitle-text">{subtitle}</p>}
         </div>
       )}
-      {hideFlaggedObsToggle !== true && (
+      {viewMode === 'unbinned' && hideFlaggedObsToggle !== true && (
         <div className="flagged-container">
           <ToggleSwitch
             toggleId={`flag-obs-${instanceId}`}
@@ -1110,11 +1093,15 @@ export function Lightcurve({
                   mJy
                 </p>
                 <p>
-                  <span>Flags:</span>
-                  {clickedMarkerData.data.flags?.length
-                    ? clickedMarkerData.data.flags.join(', ')
-                    : 'n/a'}
+                  <span>Active flags:</span>
+                  {clickedMarkerData.data.activeFlags}
                 </p>
+                {!!clickedMarkerData.data.metadataLabels.length && (
+                  <p>
+                    <span>Metadata Labels:</span>
+                    {clickedMarkerData.data.metadataLabels.join(', ')}
+                  </p>
+                )}
               </div>
               {imageUrl === 'Not Found' ? (
                 <div className="not-found flux-cutout">
