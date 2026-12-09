@@ -26,11 +26,9 @@ export type SourceResponse = SourceBase & {
   };
 };
 
-/** Mirrors lightcurvedb.models.review.decision_metadata's output for a terminal decision
- * (canonical_source_id/external_evidence), plus target_source_id for a merged-away candidate. */
+/** External catalog evidence for a match or the target source ID for a merge. */
 export type ReviewMetadata = {
   target_source_id?: string;
-  canonical_source_id?: string;
   external_evidence?: {
     identifier: string;
     object_type?: string | null;
@@ -124,7 +122,6 @@ export type CandidateDecisionCommand = {
 export type CandidateReviewDecision = {
   source_id: string;
   outcome: ReviewOutcome;
-  canonical_source_id: string | null;
 };
 
 export type SourcesFeedItem = SourceBase & {
