@@ -112,11 +112,11 @@ export function LightcurveDataTable({
           rowA.original.flux_err - rowB.original.flux_err,
       },
       {
-        header: 'Fkags',
+        header: 'Flags',
         accessorFn: (row) => row.activeFlags,
       },
       {
-        header: 'Metadata labels',
+        header: 'Metadata Labels',
         accessorFn: (row) => row.metadataLabels.join(', ') || 'n/a',
       },
     ] as ColumnDef<LightcurveTableData>[];

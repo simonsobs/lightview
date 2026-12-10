@@ -1098,7 +1098,7 @@ export function Lightcurve({
                 </p>
                 {!!clickedMarkerData.data.metadataLabels.length && (
                   <p>
-                    <span>Metadata labels:</span>
+                    <span>Metadata Labels:</span>
                     {clickedMarkerData.data.metadataLabels.join(', ')}
                   </p>
                 )}

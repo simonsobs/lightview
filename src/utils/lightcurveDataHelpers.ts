@@ -1,12 +1,16 @@
 import { BaseScatterData } from '../components/Lightcurve';
 import { BaseLightcurveMeasurements } from '../types';
 
-/** Effective unsigned 32-bit mask, including when bit 31 is set. */
+/** Effective unsigned 32-bit mask, including when bit 31 is set. A missing flags or
+ * flag_overrides array is treated as all zeros, so the plot doesn't crash and a missing
+ * override mask doesn't silently mark every bit active. */
 export function activeFlags(
   { flags, flag_overrides }: BaseLightcurveMeasurements,
   index: number
 ): number {
-  return (flags[index] & ~flag_overrides[index]) >>> 0;
+  const flagMask = flags?.[index] ?? 0;
+  const overrideMask = flag_overrides?.[index] ?? 0;
+  return (flagMask & ~overrideMask) >>> 0;
 }
 
 /**

@@ -117,8 +117,8 @@ At the bottom of the page is a table of every measurement in the light curve:
 | **RA**, **Dec**              | Measured position (degrees)                      |
 | **Flux Density**             | Flux density (mJy), to three significant figures |
 | **Flux Density Uncertainty** | Uncertainty (mJy), to three significant figures  |
-| **Fkags**                    | Measurement flag mask after applying overrides   |
-| **Metadata labels**          | Text labels on the measurement, or `n/a`         |
+| **Flags**                    | Measurement flag mask after applying overrides   |
+| **Metadata Labels**          | Text labels on the measurement, or `n/a`         |
 
 - The table starts sorted by time, oldest first. Click any column header to sort by that column.
 - Hover over a flux value to see it at full precision.

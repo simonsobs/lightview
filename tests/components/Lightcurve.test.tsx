@@ -178,7 +178,7 @@ describe('measurement flags', () => {
       />
     );
     expect(
-      screen.getByRole('columnheader', { name: 'Fkags' })
+      screen.getByRole('columnheader', { name: 'Flags' })
     ).toBeInTheDocument();
     expect(screen.getByText('2147483648')).toBeInTheDocument();
     expect(screen.getByText('simulation')).toBeInTheDocument();
