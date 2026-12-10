@@ -3,6 +3,7 @@ import {
   InstrumentLightcurveData,
   SourceResponse,
   SkySource,
+  hasPosition,
 } from '../types';
 import { useQuery } from '../hooks/useQuery';
 import { Lightcurve } from './Lightcurve';
@@ -51,7 +52,7 @@ export function Main() {
   const pendingSourceIdRef = useRef<string | null>(null);
 
   const { data: allSources, error: initialLoadError } = useQuery<
-    { sources: SourceResponse[] } | undefined
+    { sources: SourceResponse<number | null>[] } | undefined
   >({
     initialData: undefined,
     queryKey: [],
@@ -69,7 +70,7 @@ export function Main() {
   } = useQuery<
     | {
         lightcurve: FrequencyLightcurveData | InstrumentLightcurveData;
-        source: SourceResponse;
+        source: SourceResponse<number | null>;
       }
     | undefined
   >({
@@ -103,13 +104,13 @@ export function Main() {
     useMemo(() => {
       const bands = new Set<string>();
       const skySources =
-        sources?.map((s) => {
-          const source = {
+        sources?.filter(hasPosition).map((s) => {
+          const source: SkySource = {
             ra: s.ra,
             dec: s.dec,
             name: s.name,
             sourceId: s.source_id,
-          } as SkySource;
+          };
 
           if (s.properties && s.properties.median_flux) {
             source['properties'] = s.properties;

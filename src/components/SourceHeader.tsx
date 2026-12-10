@@ -9,8 +9,8 @@ import { lightcurveApi } from '../api/client';
 type SourceHeaderProps = {
   sourceId: string;
   name: string;
-  ra: number;
-  dec: number;
+  ra: number | null;
+  dec: number | null;
 };
 
 /**
@@ -61,8 +61,8 @@ export function SourceHeader({ sourceId, name, ra, dec }: SourceHeaderProps) {
         </select>
       </label>
       <div className="stats-container">
-        <Badge label="RA" content={ra.toFixed(3)} />
-        <Badge label="Dec" content={dec.toFixed(3)} />
+        <Badge label="RA" content={ra?.toFixed(3) ?? '—'} />
+        <Badge label="Dec" content={dec?.toFixed(3) ?? '—'} />
         {currStatsKeys
           .filter((k) => statsKeysForDisplay.includes(k))
           .map((k) => (

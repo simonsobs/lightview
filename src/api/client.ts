@@ -16,7 +16,9 @@ import {
   UnassignedFluxMeasurement,
   UnassignedSourceData,
   UnassignedSourceResponse,
+  hasPosition,
 } from '../types';
+import { isWithinCone } from '../utils/coneSearch';
 
 /** A failed API request, keeping the HTTP status alongside the message so the UI can tell e.g. an
  * auth failure (401/403) apart from other errors (see ErrorBoundary). */
@@ -165,13 +167,13 @@ export class LightcurveApiClient {
 
   async getSources() {
     return await this.cached('sources', () =>
-      this.getSource<SourceResponse[]>(`/`)
+      this.getSource<SourceResponse<number | null>[]>(`/`)
     );
   }
 
   async getSourceData(id: string) {
     return await this.cached(`source:${id}`, () =>
-      this.getSource<SourceResponse>(`/${id}`)
+      this.getSource<SourceResponse<number | null>>(`/${id}`)
     );
   }
 
@@ -246,11 +248,11 @@ export class LightcurveApiClient {
     radius: number = 2,
     status: string | undefined = undefined
   ) {
-    return await this.cached(`unassigned_sources_in_radius:${ra},${dec}`, () =>
-      this.get<UnassignedSourceResponse[]>(
-        `/unassigned/search?ra=${ra}&dec=${dec}&radius_arcmin=${radius}` +
-          (status ? `&status=${status}` : '')
-      )
+    const path =
+      `/unassigned/search?ra=${ra}&dec=${dec}&radius_arcmin=${radius}` +
+      (status ? `&status=${status}` : '');
+    return await this.cached(path, () =>
+      this.get<UnassignedSourceResponse[]>(path)
     );
   }
 
@@ -259,20 +261,49 @@ export class LightcurveApiClient {
     radius: number = 2,
     status: string | undefined = undefined
   ): Promise<UnassignedSourceData> {
-    const source = await this.cached(`unassigned-source:${id}`, () =>
-      this.getUnassignedSource<UnassignedSourceResponse>(`/${id}`)
+    const [source, flux] = await Promise.all([
+      this.cached(`unassigned-source:${id}`, () =>
+        this.getUnassignedSource<UnassignedSourceResponse>(`/${id}`)
+      ),
+      this.getUnassignedFluxBySource(id),
+    ]);
+    // Measurements arrive in observation order. A moving source has no fixed
+    // position, so center its review on the first detection.
+    const center = hasPosition(source) ? source : flux.find(hasPosition);
+    if (!center) {
+      return {
+        source,
+        flux,
+        position: null,
+        in_radius: [],
+        nearbyPositions: [],
+      };
+    }
+
+    const position = { ra: center.ra, dec: center.dec };
+    const search = await this.getUnassignedSourcesInRadius(
+      position.ra,
+      position.dec,
+      radius,
+      status
     );
-    const search = await this.cached(
-      `unassigned_sources_in_radius:${source.ra},${source.dec}`,
-      () =>
-        this.get<UnassignedSourceResponse[]>(
-          `/unassigned/search?ra=${source.ra}&dec=${source.dec}&radius_arcmin=${radius}` +
-            (status ? `&status=${status}` : '')
-        )
+    const in_radius = search.filter((s) => s.source_id !== id);
+    const cone = { ...position, radiusDeg: radius / 60 };
+    const points = await Promise.all(
+      in_radius.map(async (neighbor) => {
+        if (hasPosition(neighbor)) return [neighbor];
+        const measurements = await this.getUnassignedFluxBySource(
+          neighbor.source_id
+        );
+        return measurements.filter((m) => isWithinCone(m, cone));
+      })
     );
     return {
-      ...source,
-      in_radius: search.filter((s) => s.source_id !== id),
+      source,
+      flux,
+      position,
+      in_radius,
+      nearbyPositions: points.flat(),
     };
   }
 

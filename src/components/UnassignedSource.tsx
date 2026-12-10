@@ -1,12 +1,7 @@
 import { Link, useNavigate, useParams } from 'react-router';
 import { useQuery } from '../hooks/useQuery';
 import { lightcurveApi } from '../api/client';
-import {
-  UnassignedFluxMeasurement,
-  UnassignedSourceData,
-  ReviewMetadata,
-  SimbadMatch,
-} from '../types';
+import { UnassignedSourceData, ReviewMetadata, SimbadMatch } from '../types';
 import { UNASSIGNED_ALADIN_SURVEY } from '../configs/cds';
 import { UNASSIGNED_BEAM_RADIUS_ARCMIN } from '../configs/constants';
 import { buildSimbadObjectUrl, searchSimbadCone } from '../utils/simbad';
@@ -66,22 +61,12 @@ export function UnassignedSource() {
     []
   );
 
-  const { data, error } = useQuery<
-    | { source: UnassignedSourceData; flux: UnassignedFluxMeasurement[] }
-    | undefined
-  >({
+  const { data, error } = useQuery<UnassignedSourceData | undefined>({
     initialData: undefined,
     queryKey: [id],
     queryFn: async () => {
       if (!id) return;
-      const sourcePromise = lightcurveApi.getUnassignedSourceData(id);
-      const fluxPromise = lightcurveApi.getUnassignedFluxBySource(id);
-      const [unassignedSource, unassignedFlux] = await Promise.all([
-        sourcePromise,
-        fluxPromise,
-      ]);
-      if (!unassignedSource || !unassignedFlux) return;
-      return { source: unassignedSource, flux: unassignedFlux };
+      return await lightcurveApi.getUnassignedSourceData(id);
     },
   });
 
@@ -98,7 +83,7 @@ export function UnassignedSource() {
     queryFn: async () => {
       if (
         !id ||
-        !data ||
+        !data?.position ||
         STATUS_TO_EXCLUDE_SIMBAD_SEARCH.includes(data.source.status)
       )
         return { data: [], queryTimestamp: undefined };
@@ -106,8 +91,8 @@ export function UnassignedSource() {
       // surfaced in the SIMBAD card below rather than shown as an empty match list, which would
       // read as "nothing nearby" and could lead a reviewer to wrongly rule out an external match.
       const matches = await searchSimbadCone(
-        data.source.ra,
-        data.source.dec,
+        data.position.ra,
+        data.position.dec,
         UNASSIGNED_BEAM_RADIUS_ARCMIN
       );
       return {
@@ -248,10 +233,22 @@ export function UnassignedSource() {
             Source Review
           </p>
           <p className="source-heading-id font-mono">{id}</p>
-          <p>
-            RA: {data?.source.ra.toFixed(5)}&deg;, Dec:{' '}
-            {data?.source.dec.toFixed(5)}&deg; (ICRS)
-          </p>
+          {data && (
+            <p>
+              {data.position ? (
+                <>
+                  RA: {data.position.ra.toFixed(5)}&deg;, Dec:{' '}
+                  {data.position.dec.toFixed(5)}&deg; (ICRS
+                  {data.source.ra == null || data.source.dec == null
+                    ? ', first detection'
+                    : ''}
+                  )
+                </>
+              ) : (
+                'Position unavailable'
+              )}
+            </p>
+          )}
         </div>
         {data?.source.status !== 'merged' ? (
           <DetectionsCard
@@ -296,17 +293,15 @@ export function UnassignedSource() {
         <UnassignedSourceCard
           headingLeft="Sky position"
           headingRight="Colour: frequency | marker: optics tube"
-          showCard={data?.source.status !== 'merged'}
+          showCard={!!data?.position && data.source.status !== 'merged'}
         >
-          {data ? (
+          {data?.position && (
             <UnassignedSkyPlot
-              sourceRa={data.source.ra}
-              sourceDec={data.source.dec}
+              sourceRa={data.position.ra}
+              sourceDec={data.position.dec}
               measurements={data.flux}
               beamRadiusArcmin={UNASSIGNED_BEAM_RADIUS_ARCMIN}
             />
-          ) : (
-            'Loading...'
           )}
           <p className="small-text">
             Dashed circle: {UNASSIGNED_BEAM_RADIUS_ARCMIN.toFixed(1)} arcminute
@@ -317,20 +312,18 @@ export function UnassignedSource() {
       <UnassignedSourceCard
         headingLeft="Interactive sky map"
         headingRight={`Layer: ${UNASSIGNED_ALADIN_SURVEY.name}`}
-        showCard={data?.source.status !== 'merged'}
+        showCard={!!data?.position && data.source.status !== 'merged'}
       >
-        {data ? (
+        {data?.position && (
           <UnassignedAladinMap
-            sourceRa={data.source.ra}
-            sourceDec={data.source.dec}
+            sourceRa={data.position.ra}
+            sourceDec={data.position.dec}
             survey={UNASSIGNED_ALADIN_SURVEY}
             beamRadiusArcmin={UNASSIGNED_BEAM_RADIUS_ARCMIN}
             measurements={data.flux}
-            nearby={data.source.in_radius}
+            nearby={data.nearbyPositions}
             simbadMatches={nearbySimbadSources.data}
           />
-        ) : (
-          'Loading...'
         )}
         <p className="small-text">
           Blue markers are this source’s detections; orange markers are other
@@ -342,15 +335,15 @@ export function UnassignedSource() {
       <div className="unassigned-source-cards-group">
         <UnassignedSourceCard
           headingLeft="Nearby unassigned sources"
-          showCard={data?.source.status !== 'merged'}
+          showCard={!!data?.position && data.source.status !== 'merged'}
         >
           <p className="small-text">
             Within 2.0 arcminutes. Merge a source into the candidate under
             review when they represent the same object.
           </p>
           <div className="unassigned-list-container">
-            {data?.source.in_radius.length
-              ? data?.source.in_radius.map((s) => (
+            {data?.in_radius.length
+              ? data.in_radius.map((s) => (
                   <div className="possible-matches-container" key={s.source_id}>
                     <div className="possible-matches-link-wrapper">
                       <Link
@@ -393,7 +386,8 @@ export function UnassignedSource() {
         <UnassignedSourceCard
           headingLeft="Potential SIMBAD matches"
           showCard={
-            !STATUS_TO_EXCLUDE_SIMBAD_SEARCH.includes(data?.source.status ?? '')
+            !!data?.position &&
+            !STATUS_TO_EXCLUDE_SIMBAD_SEARCH.includes(data.source.status)
           }
         >
           {isSimbadQueryActive ? (
@@ -678,9 +672,9 @@ function StatusBanner({
   reviewMetadata = EMPTY_REVIEW_METADATA,
 }: {
   status: string;
-  reviewer?: string;
-  reviewDate?: string;
-  reviewMetadata?: ReviewMetadata;
+  reviewer?: string | null;
+  reviewDate?: string | null;
+  reviewMetadata?: ReviewMetadata | null;
 }) {
   let info: ReactNode;
   if (status === 'noise' || status === 'novel') {

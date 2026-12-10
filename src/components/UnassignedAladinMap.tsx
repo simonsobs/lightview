@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { SimbadMatch } from '../types';
+import { hasPosition, SimbadMatch, SkyPosition } from '../types';
 import {
   releaseAladinWebGLContext,
   useWebGLContextRecovery,
@@ -11,25 +11,16 @@ import { useSurveyStatus } from '../hooks/useSurveyStatus';
 import { AladinSurvey } from '../configs/cds';
 import { AladinLoadStatus, initAladin } from '../utils/initAladin';
 
-type SkyPoint = { ra: number; dec: number };
-
 type UnassignedAladinMapProps = {
   sourceRa: number;
   sourceDec: number;
   survey: AladinSurvey;
   beamRadiusArcmin: number;
-  measurements: SkyPoint[];
-  nearby: SkyPoint[];
+  measurements: SkyPosition[];
+  nearby: SkyPosition[];
   simbadMatches: SimbadMatch[];
   height?: number;
 };
-
-/** Not every SIMBAD match has a position, so filter to plottable ones (and narrowing ra/dec to number) */
-function hasPosition(
-  match: SimbadMatch
-): match is SimbadMatch & { ra: number; dec: number } {
-  return Number.isFinite(match.ra) && Number.isFinite(match.dec);
-}
 
 const DETECTIONS_COLOR = '#0077BB';
 const NEARBY_COLOR = '#F26522';

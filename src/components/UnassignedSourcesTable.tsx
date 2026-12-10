@@ -1,7 +1,11 @@
 import { useMemo, useState } from 'react';
 import { useQuery } from '../hooks/useQuery';
 import { lightcurveApi } from '../api/client';
-import { SourceStatuses, UnassignedSourceResponse } from '../types';
+import {
+  hasPosition,
+  SourceStatuses,
+  UnassignedSourceResponse,
+} from '../types';
 import { Table } from './Table';
 import { ColumnDef } from '@tanstack/react-table';
 import { Link } from 'react-router';
@@ -45,7 +49,9 @@ export function UnassignedSourcesTable() {
       )
       .map((s) => ({
         id: s.source_id,
-        position: `RA: ${s.ra.toFixed(5)}\u00B0, Dec: ${s.dec.toFixed(5)}\u00B0`,
+        position: hasPosition(s)
+          ? `RA: ${s.ra.toFixed(5)}\u00B0, Dec: ${s.dec.toFixed(5)}\u00B0`
+          : 'No fixed position',
         // detections: getDetections([s.first_seen, s.last_seen]),
         first_seen: s.first_seen,
         last_seen: s.last_seen,

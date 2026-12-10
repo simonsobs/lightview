@@ -1,8 +1,16 @@
-type SourceBase = {
+type SourceBase<Coordinate extends number | null = number> = {
   source_id: string;
-  ra: number;
-  dec: number;
+  ra: Coordinate;
+  dec: Coordinate;
 };
+
+export type SkyPosition = { ra: number; dec: number };
+
+export function hasPosition<
+  T extends { ra: number | null; dec: number | null },
+>(source: T): source is T & SkyPosition {
+  return Number.isFinite(source.ra) && Number.isFinite(source.dec);
+}
 
 export const SourceStatuses = [
   'unmatched',
@@ -13,18 +21,21 @@ export const SourceStatuses = [
 ] as const;
 type SourceStatus = (typeof SourceStatuses)[number];
 
-export type SourceResponse = SourceBase & {
-  socat_id: number;
-  name: string;
-  variable: boolean;
-  extra?: {
-    cross_matches?: { name: string }[];
-    socat_id?: number;
-  };
-  properties?: {
-    median_flux: Record<string, number>;
-  };
-};
+export type SourceResponse<Coordinate extends number | null = number> =
+  SourceBase<Coordinate> & {
+    name: string;
+    variable: boolean;
+    extra?: {
+      cross_matches?: { name: string }[];
+      flags?: string[];
+      simulation_scenario?: string | null;
+      reference_name?: string | null;
+      simulation_seed?: number | null;
+    } | null;
+    properties?: {
+      median_flux: Record<string, number>;
+    };
+  } & Partial<SourceReview>;
 
 /** External catalog evidence for a match or the target source ID for a merge. */
 export type ReviewMetadata = {
@@ -39,25 +50,26 @@ export type ReviewMetadata = {
   };
 };
 
-export type UnassignedSourceResponse = SourceBase & {
+type SourceReview = {
   /** times are Date strings */
   first_seen: string;
   last_seen: string;
-  reviewed_at?: string;
+  reviewed_at?: string | null;
   status: SourceStatus;
   version: number; // should be an integer
-  reviewed_by?: string;
-  review_metadata?: ReviewMetadata;
-  extra?: {
-    flags: string[];
-    simulation_scenario?: string;
-    reference_name?: string;
-    simulation_seed?: number; // should be an integer
-  };
+  reviewed_by?: string | null;
+  review_metadata?: ReviewMetadata | null;
 };
 
-export type UnassignedSourceData = UnassignedSourceResponse & {
+export type UnassignedSourceResponse = SourceResponse<number | null> &
+  SourceReview;
+
+export type UnassignedSourceData = {
+  source: UnassignedSourceResponse;
+  flux: UnassignedFluxMeasurement[];
+  position: SkyPosition | null;
   in_radius: UnassignedSourceResponse[];
+  nearbyPositions: SkyPosition[];
 };
 
 /** One row of the TAP response to buildSimbadConeQueryUrl's query, whose columns are

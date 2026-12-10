@@ -88,6 +88,64 @@ describe('LightcurveApiClient', () => {
       );
     });
 
+    it('uses the fixed source position even when its measurements differ', async () => {
+      const source = { source_id: 'fixed', ra: -5, dec: 21 };
+      fetchMock
+        .mockResolvedValueOnce(jsonResponse(source))
+        .mockResolvedValueOnce(jsonResponse([{ ra: -4, dec: 22 }]))
+        .mockResolvedValueOnce(jsonResponse([]));
+
+      const result = await client.getUnassignedSourceData(source.source_id);
+
+      expect(result.position).toEqual({ ra: -5, dec: 21 });
+      expect(fetchMock).toHaveBeenCalledWith(
+        `${BASE_URL}/unassigned/search?ra=-5&dec=21&radius_arcmin=2`
+      );
+    });
+
+    it('uses measured positions for moving sources and their map markers', async () => {
+      const source = {
+        source_id: 'candidate',
+        ra: null,
+        dec: null,
+        extra: { flags: ['detection'] },
+      };
+      const flux = [
+        { ra: 15, dec: -32 },
+        { ra: 7, dec: -45 },
+      ];
+      const neighbor = { source_id: 'moving', ra: null, dec: null };
+      const nearbyMeasurement = { ra: 15.01, dec: -32 };
+      fetchMock
+        .mockResolvedValueOnce(jsonResponse(source))
+        .mockResolvedValueOnce(jsonResponse(flux))
+        .mockResolvedValueOnce(jsonResponse([source, neighbor]))
+        .mockResolvedValueOnce(jsonResponse([nearbyMeasurement, flux[1]]));
+
+      const result = await client.getUnassignedSourceData(source.source_id);
+
+      expect(fetchMock).toHaveBeenCalledWith(
+        `${BASE_URL}/unassigned/search?ra=15&dec=-32&radius_arcmin=2`
+      );
+      expect(result.source).toEqual(source);
+      expect(result.position).toEqual(flux[0]);
+      expect(result.in_radius).toEqual([neighbor]);
+      expect(result.nearbyPositions).toEqual([nearbyMeasurement]);
+    });
+
+    it('skips cone search when a source and its detections have no position', async () => {
+      const source = { source_id: 'empty', ra: null, dec: null };
+      fetchMock
+        .mockResolvedValueOnce(jsonResponse(source))
+        .mockResolvedValueOnce(jsonResponse([]));
+
+      const result = await client.getUnassignedSourceData(source.source_id);
+
+      expect(result.position).toBeNull();
+      expect(result.in_radius).toEqual([]);
+      expect(fetchMock).toHaveBeenCalledTimes(2);
+    });
+
     it('fetches the sources feed with a start offset', async () => {
       fetchMock.mockResolvedValueOnce(jsonResponse({ items: [] }));
 

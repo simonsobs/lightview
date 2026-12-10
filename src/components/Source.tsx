@@ -4,6 +4,7 @@ import {
   InstrumentLightcurveData,
   FrequencyLightcurveData,
   SourceResponse,
+  hasPosition,
 } from '../types';
 import { SourceHeader } from './SourceHeader';
 import { Lightcurve } from './Lightcurve';
@@ -36,7 +37,7 @@ export function Source() {
   }, []);
 
   const { data: sourceData, error: sourceDataError } = useQuery<
-    SourceResponse | undefined
+    SourceResponse<number | null> | undefined
   >({
     initialData: undefined,
     queryKey: [id],
@@ -65,7 +66,7 @@ export function Source() {
     initialData: undefined,
     queryKey: [sourceData, nearbySourceRadius],
     queryFn: async () => {
-      if (!sourceData) return;
+      if (!sourceData || !hasPosition(sourceData)) return;
       const { source_id, ra, dec } = sourceData;
       const data = await lightcurveApi.getNearbySources(
         `?ra=${ra}&dec=${dec}&radius=${nearbySourceRadius}`
@@ -102,17 +103,19 @@ export function Source() {
         <div className="source-grid-container">
           <div>
             <CrossMatchSection crossMatches={sourceData.extra?.cross_matches} />
-            <NearbySourcesSection
-              sourceRa={sourceData.ra}
-              sourceDec={sourceData.dec}
-              nearbySources={nearbySources}
-              isLoading={isLoading}
-              error={error}
-              nearbySourceRadius={nearbySourceRadius}
-              setNearbySourceRadius={setNearbySourceRadius}
-            />
+            {hasPosition(sourceData) && (
+              <NearbySourcesSection
+                sourceRa={sourceData.ra}
+                sourceDec={sourceData.dec}
+                nearbySources={nearbySources}
+                isLoading={isLoading}
+                error={error}
+                nearbySourceRadius={nearbySourceRadius}
+                setNearbySourceRadius={setNearbySourceRadius}
+              />
+            )}
           </div>
-          {nearbySources && (
+          {hasPosition(sourceData) && nearbySources && (
             <AladinViewer source={sourceData} nearbySources={nearbySources} />
           )}
         </div>
