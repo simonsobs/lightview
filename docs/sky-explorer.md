@@ -1,6 +1,6 @@
 # Sky Explorer
 
-The home page is built around the Sky Explorer: an all-sky map of every source, with a table of the sources currently in view below it. The map and table are linked. Panning, zooming and filtering the map changes which sources the table lists.
+The Sky Explorer shows sources that have a sky position and at least one flux measurement. The all-sky map and the table below it are linked. Panning, zooming and filtering the map changes which sources the table lists.
 
 ## All-sky map
 

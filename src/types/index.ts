@@ -73,13 +73,14 @@ export type UnassignedSourceData = {
 };
 
 /** One row of the TAP response to buildSimbadConeQueryUrl's query, whose columns are
- * [distance_deg, main_id, ra_deg, dec_deg, otype]. */
+ * [dist, main_id, ra, dec, otype, refcount]. */
 export type SimbadConeMatchRow = [
   distanceDeg: number | null,
   identifier: string | null,
   ra: number | null,
   dec: number | null,
   objectType: string | null,
+  referenceCount: number | null,
 ];
 
 export type SimbadConeResponse = { data: SimbadConeMatchRow[] };
@@ -95,8 +96,8 @@ export type SimbadMatch = {
   separationArcmin: number | null;
 };
 
-/** Mirrors lightcurvedb.models.review's Pydantic models - the request/response shapes for the
- * unassigned-source review actions (merge, and the three terminal decision outcomes). */
+/** Request and response types for candidate reviews. LightServe records the reviewer
+ * from the authenticated session. */
 export type ReviewOutcome = 'external_match' | 'novel' | 'noise';
 
 export type ExternalMatchEvidence = {
@@ -113,7 +114,6 @@ export type CandidateMergeCommand = {
   source_id: string;
   target_source_id: string;
   expected_version: number;
-  reviewer: string;
   reason?: string | null;
 };
 
@@ -126,7 +126,6 @@ export type CandidateDecisionCommand = {
   source_id: string;
   expected_version: number;
   outcome: ReviewOutcome;
-  reviewer: string;
   external_evidence?: ExternalMatchEvidence | null;
   novel_name?: string | null;
 };

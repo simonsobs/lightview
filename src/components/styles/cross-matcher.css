@@ -261,18 +261,3 @@ h4 {
 .noise-confirmation-statement {
   margin-left: 5px;
 }
-
-.reviewer-name-wrapper {
-  display: flex;
-  align-items: center;
-  font-size: 0.9em;
-}
-
-.reviewer-name-input {
-  margin-left: 6px;
-  padding: 4px 6px;
-  border: 1px solid rgb(226 232 240);
-  border-radius: 5px;
-  font-size: 1em;
-  width: 160px;
-}

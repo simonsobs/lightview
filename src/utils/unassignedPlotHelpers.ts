@@ -33,7 +33,7 @@ export function groupMeasurementsByInstrument(
  * already a fixed (frequency, module) pair, exactly like an instrument-strategy point, just not
  * yet grouped into a record keyed that way. Lets UnassignedLightcurvePlot.tsx render an
  * unassigned source's flux history through the same Lightcurve component/interactions (flagging,
- * marker click, cutouts once those exist for unassigned measurements too) as an assigned source,
+ * marker click, cutouts) as an assigned source,
  * rather than maintaining a second plot implementation. */
 export function toInstrumentLightcurveData(
   sourceId: string,

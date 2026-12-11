@@ -52,13 +52,15 @@ describe('LightcurveApiClient', () => {
   });
 
   describe('GET endpoints', () => {
-    it('fetches sources from /sources/', async () => {
+    it('requests sources with flux measurements', async () => {
       const sources = [{ source_id: '1' }];
       fetchMock.mockResolvedValueOnce(jsonResponse(sources));
 
       const result = await client.getSources();
 
-      expect(fetchMock).toHaveBeenCalledWith(`${BASE_URL}/sources/`);
+      expect(fetchMock).toHaveBeenCalledWith(
+        `${BASE_URL}/sources/?observed_only=true`
+      );
       expect(result).toEqual(sources);
     });
 
@@ -229,6 +231,21 @@ describe('LightcurveApiClient', () => {
       await client.downloadCutout('src-1', 'meas-1', 'png');
 
       expect(fetchMock).toHaveBeenCalledTimes(1);
+    });
+
+    it('reuses the review preview for a download independently of the catalog cutout', async () => {
+      fetchMock
+        .mockResolvedValueOnce(blobResponse())
+        .mockResolvedValueOnce(blobResponse());
+
+      await client.getCutoutUrl('src-1', 'meas-1', 'png');
+      await client.getCutoutUrl('src-1', 'meas-1', 'png', true);
+      await client.downloadCutout('src-1', 'meas-1', 'png', true);
+
+      expect(fetchMock.mock.calls).toEqual([
+        [`${BASE_URL}/cutouts/flux/src-1/meas-1?ext=png`],
+        [`${BASE_URL}/cutouts/flux/src-1/meas-1?ext=png&unassigned=true`],
+      ]);
     });
   });
 

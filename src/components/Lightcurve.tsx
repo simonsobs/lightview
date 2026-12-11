@@ -96,6 +96,7 @@ type XAxisMode = 'date' | 'mjd';
 
 type LightcurveProps = {
   lightcurveData: FrequencyLightcurveData | InstrumentLightcurveData;
+  unassigned?: boolean;
   plotLayout?: {
     width: number;
     height: number;
@@ -246,6 +247,7 @@ function buildBinnedTrace(
 /** Uses Plotly to generate a source's lightcurve. Currently plots all lightcurves of a source. */
 export function Lightcurve({
   lightcurveData,
+  unassigned = false,
   plotLayout = DEFAULT_PLOT_LAYOUT,
   legendMarginTop = DEFAULT_INSTRUMENT_LEGEND_MARGIN.t,
   legendTopRowYOffset = DEFAULT_INSTRUMENT_LEGEND_LAYOUT.legend.y,
@@ -365,14 +367,15 @@ export function Lightcurve({
   // set up a query to fetch the imageUrl for the tooltips that re-fetches when clickedMarkerData updates
   const { data: imageUrl } = useQuery<string | undefined>({
     initialData: undefined,
-    queryKey: [clickedMarkerData],
+    queryKey: [clickedMarkerData, unassigned],
     queryFn: async () => {
       if (clickedMarkerData) {
         try {
           return await lightcurveApi.getCutoutUrl(
             clickedMarkerData.sourceId,
             clickedMarkerData.measurementId,
-            CUTOUT_EXT_OPTIONS[0]
+            CUTOUT_EXT_OPTIONS[0],
+            unassigned
           );
         } catch {
           return 'Not Found';
@@ -876,10 +879,11 @@ export function Lightcurve({
       void lightcurveApi.downloadCutout(
         clickedMarkerData.sourceId,
         clickedMarkerData.measurementId,
-        cutoutExtension as CutoutFileExtensions
+        cutoutExtension as CutoutFileExtensions,
+        unassigned
       );
     }
-  }, [clickedMarkerData, cutoutExtension]);
+  }, [clickedMarkerData, cutoutExtension, unassigned]);
 
   const onFlaggedObservationChange = useCallback((e: ChangeEvent) => {
     e.stopPropagation();

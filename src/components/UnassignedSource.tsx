@@ -6,7 +6,7 @@ import { UNASSIGNED_ALADIN_SURVEY } from '../configs/cds';
 import { UNASSIGNED_BEAM_RADIUS_ARCMIN } from '../configs/constants';
 import { buildSimbadObjectUrl, searchSimbadCone } from '../utils/simbad';
 import './styles/cross-matcher.css';
-import { ChangeEvent, ReactNode, useCallback, useState } from 'react';
+import { ReactNode, useCallback, useState } from 'react';
 import { UnassignedLightcurvePlot } from './UnassignedLightcurvePlot';
 import { UnassignedSkyPlot } from './UnassignedSkyPlot';
 import { UnassignedAladinMap } from './UnassignedAladinMap';
@@ -19,10 +19,6 @@ const STATUS_TO_EXCLUDE_STATUS_BANNER = ['unmatched', 'merged'];
 /** Stable reference for StatusBanner's reviewMetadata default - a fresh {} literal there would
  * be recreated on every render. */
 const EMPTY_REVIEW_METADATA: ReviewMetadata = {};
-
-/** localStorage key for the reviewer-name field: there's no auth-derived identity available on
- * the frontend, so this is remembered per-browser to save re-typing it on every review. */
-const REVIEWER_NAME_STORAGE_KEY = 'unassigned_reviewer_name';
 
 type CrossmatchAction =
   | { action: 'merge'; sourceId: string; expectedVersion: number }
@@ -48,18 +44,6 @@ export function UnassignedSource() {
     undefined
   );
   const [isNoiseChecked, setIsNoiseChecked] = useState(false);
-  const [reviewerName, setReviewerName] = useState<string>(
-    () => localStorage.getItem(REVIEWER_NAME_STORAGE_KEY) ?? ''
-  );
-
-  const handleReviewerNameChange = useCallback(
-    (e: ChangeEvent<HTMLInputElement>) => {
-      const value = e.target.value;
-      setReviewerName(value);
-      localStorage.setItem(REVIEWER_NAME_STORAGE_KEY, value);
-    },
-    []
-  );
 
   const { data, error } = useQuery<UnassignedSourceData | undefined>({
     initialData: undefined,
@@ -125,11 +109,6 @@ export function UnassignedSource() {
   const handleConfirmAction = useCallback(async () => {
     if (!id || !data || !crossmatchActionState) return;
 
-    const reviewer = reviewerName.trim();
-    if (!reviewer) {
-      setActionError('Enter your name before confirming.');
-      throw new Error('Missing reviewer name');
-    }
     setActionError(undefined);
 
     try {
@@ -139,7 +118,6 @@ export function UnassignedSource() {
             source_id: crossmatchActionState.sourceId,
             target_source_id: id,
             expected_version: crossmatchActionState.expectedVersion,
-            reviewer,
           });
           break;
         case 'external_match':
@@ -148,7 +126,6 @@ export function UnassignedSource() {
             source_id: id,
             expected_version: data.source.version,
             outcome: 'external_match',
-            reviewer,
             external_evidence: {
               identifier: selectedSimbadMatch.identifier,
               object_type: selectedSimbadMatch.objectType,
@@ -167,7 +144,6 @@ export function UnassignedSource() {
             source_id: id,
             expected_version: data.source.version,
             outcome: 'novel',
-            reviewer,
             novel_name: name,
           });
           break;
@@ -177,7 +153,6 @@ export function UnassignedSource() {
             source_id: id,
             expected_version: data.source.version,
             outcome: 'noise',
-            reviewer,
           });
           break;
       }
@@ -197,7 +172,6 @@ export function UnassignedSource() {
     id,
     data,
     crossmatchActionState,
-    reviewerName,
     selectedSimbadMatch,
     novelSourceName,
     nearbySimbadSources.queryTimestamp,
@@ -357,12 +331,6 @@ export function UnassignedSource() {
                       <button
                         type="button"
                         className="cross-match-btn possible-match-input"
-                        disabled={!reviewerName.trim()}
-                        title={
-                          !reviewerName.trim()
-                            ? 'You must first enter your name as reviewer.'
-                            : undefined
-                        }
                         onClick={() =>
                           openConfirmDialog(
                             'Confirm merge',
@@ -451,18 +419,6 @@ export function UnassignedSource() {
       </div>
       <UnassignedSourceCard
         headingLeft="Review decision"
-        headingRight={
-          <label className="reviewer-name-wrapper">
-            Reviewer:{' '}
-            <input
-              className="reviewer-name-input"
-              type="text"
-              placeholder="your name"
-              value={reviewerName}
-              onChange={handleReviewerNameChange}
-            />
-          </label>
-        }
         containerClassname="review-decision-card"
         showCard={data?.source.status === 'unmatched'}
       >
@@ -496,14 +452,10 @@ export function UnassignedSource() {
               title={
                 selectedSimbadMatch === undefined
                   ? 'You must first select a SIMBAD object.'
-                  : !reviewerName.trim()
-                    ? 'You must first enter your name as reviewer.'
-                    : undefined
+                  : undefined
               }
               className="cross-match-btn"
-              disabled={
-                selectedSimbadMatch === undefined || !reviewerName.trim()
-              }
+              disabled={selectedSimbadMatch === undefined}
               onClick={() =>
                 openConfirmDialog(
                   'Confirm external match',
@@ -532,13 +484,11 @@ export function UnassignedSource() {
             </label>
             <button
               type="button"
-              disabled={!novelSourceName?.trim() || !reviewerName.trim()}
+              disabled={!novelSourceName?.trim()}
               title={
                 !novelSourceName?.trim()
                   ? 'You must first enter a name for the novel source.'
-                  : !reviewerName.trim()
-                    ? 'You must first enter your name as reviewer.'
-                    : undefined
+                  : undefined
               }
               className="cross-match-btn"
               onClick={() =>
@@ -573,11 +523,9 @@ export function UnassignedSource() {
               title={
                 !isNoiseChecked
                   ? 'You must first check the box to confirm this source is a noise.'
-                  : !reviewerName.trim()
-                    ? 'You must first enter your name as reviewer.'
-                    : undefined
+                  : undefined
               }
-              disabled={!isNoiseChecked || !reviewerName.trim()}
+              disabled={!isNoiseChecked}
               className="cross-match-btn noise-btn"
               onClick={() =>
                 openConfirmDialog(

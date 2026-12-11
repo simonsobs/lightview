@@ -167,7 +167,7 @@ export class LightcurveApiClient {
 
   async getSources() {
     return await this.cached('sources', () =>
-      this.getSource<SourceResponse<number | null>[]>(`/`)
+      this.getSource<SourceResponse<number | null>[]>('/?observed_only=true')
     );
   }
 
@@ -223,16 +223,20 @@ export class LightcurveApiClient {
     );
   }
 
-  async getCutoutUrl(sourceId: string, measurementId: string, ext: string) {
+  async getCutoutUrl(
+    sourceId: string,
+    measurementId: string,
+    ext: string,
+    unassigned = false
+  ) {
+    const query = new URLSearchParams({ ext });
+    if (unassigned) query.set('unassigned', 'true');
+    const endpoint = `${this.fluxUrlStub}${sourceId}/${measurementId}?${query}`;
+
     // Cached by key so re-clicking (or downloading) the same marker reuses the existing blob URL
     // instead of creating a new one every time
-    return await this.cached(
-      `cutout:${sourceId}:${measurementId}:${ext}`,
-      () => {
-        const endpoint =
-          this.fluxUrlStub + `${sourceId}/${measurementId}?ext=${ext}`;
-        return this.getUrl(endpoint, 'cutout');
-      }
+    return await this.cached(`cutout:${endpoint}`, () =>
+      this.getUrl(endpoint, 'cutout')
     );
   }
 
@@ -337,9 +341,15 @@ export class LightcurveApiClient {
   async downloadCutout(
     sourceId: string,
     measurementId: string,
-    ext: CutoutFileExtensions
+    ext: CutoutFileExtensions,
+    unassigned = false
   ) {
-    const url = await this.getCutoutUrl(sourceId, measurementId, ext);
+    const url = await this.getCutoutUrl(
+      sourceId,
+      measurementId,
+      ext,
+      unassigned
+    );
     const filename = this.makeFileName('cutout', sourceId, measurementId, ext);
     // getCutoutUrl's blob URL is cached and may still be in use elsewhere (e.g. an open tooltip
     // <img>), so don't revoke it here.

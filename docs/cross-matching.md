@@ -75,7 +75,7 @@ Lists other **unmatched** sources within 2.0 arcminutes. Click an ID to open tha
 
 Your browser searches SIMBAD for objects within 2.0 arcminutes of the source. It returns up to 10 objects, ordered by how often each is cited in the literature, most-cited first. The time of the search is shown above the list. Each match shows:
 
-- its identifier, which opens the object in SIMBAD in a new tab, on whichever SIMBAD server (CDS, or the Harvard mirror) answered the search,
+- its identifier, which opens the object in a new tab on the SIMBAD server that answered the search (CDS, Harvard, or IDIA),
 - its object type, and
 - its distance from the source in arcminutes.
 
@@ -87,9 +87,7 @@ This section is hidden for sources that are already merged, matched or novel.
 
 The **Review decision** section only appears for **unmatched** sources. Leaving a source unmatched is a valid choice. If you need more detections before deciding, take no action.
 
-### Enter your name
-
-Every action records who made it. Enter your name in the **Reviewer** field at the top of the section before taking any action. Action buttons stay disabled until you do. Your name is saved in your browser, so you only need to enter it once per browser.
+Each review action records the username from your signed-in SOAuth account.
 
 ### Actions
 

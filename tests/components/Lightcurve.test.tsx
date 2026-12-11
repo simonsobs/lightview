@@ -5,12 +5,14 @@ import {
   render,
   screen,
   waitFor,
+  within,
 } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { Data, Layout, PlotMouseEvent } from 'plotly.js-dist-min';
 
 import { BaseScatterData, Lightcurve } from '../../src/components/Lightcurve';
 import { LightcurveDataTable } from '../../src/components/LightcurveDataTable';
+import { UnassignedLightcurvePlot } from '../../src/components/UnassignedLightcurvePlot';
 import { InstrumentLightcurveData } from '../../src/types';
 import { lightcurveApi } from '../../src/api/client';
 
@@ -258,7 +260,12 @@ describe('measurement flags', () => {
         } as unknown as PlotMouseEvent)
       );
       expect(await screen.findByText('simulation')).toBeInTheDocument();
-      expect(cutout).toHaveBeenCalledWith('src-1', 'm2', expect.any(String));
+      expect(cutout).toHaveBeenCalledWith(
+        'src-1',
+        'm2',
+        expect.any(String),
+        false
+      );
 
       await waitFor(() => {
         expect(lastPlot().trace).toMatchObject({
@@ -273,6 +280,75 @@ describe('measurement flags', () => {
       cutout.mockRestore();
     }
   );
+});
+
+it('opens and downloads a cutout for a Crossmatch detection', async () => {
+  mockOn.mockClear();
+  const preview = vi
+    .spyOn(lightcurveApi, 'getCutoutUrl')
+    .mockResolvedValue('blob:review-preview');
+  const download = vi
+    .spyOn(lightcurveApi, 'downloadCutout')
+    .mockResolvedValue();
+  const measurement = {
+    source_id: 'src-1',
+    measurement_id: 'm1',
+    time: TIMES[0],
+    frequency: 150,
+    module: 'i1',
+    ra: 0,
+    dec: 0,
+    flux: 1,
+    flux_err: 0.1,
+    flags: 0,
+    flag_overrides: 0,
+  };
+
+  render(
+    <UnassignedLightcurvePlot sourceId="src-1" measurements={[measurement]} />
+  );
+  await waitFor(() => expect(mockOn).toHaveBeenCalled());
+  const { trace } = lastPlot();
+  const onAfterPlot = mockOn.mock.calls.find(
+    ([name]) => name === 'plotly_afterplot'
+  )![1];
+  act(() => onAfterPlot({} as PlotMouseEvent));
+  const onClick = mockOn.mock.calls.find(
+    ([name]) => name === 'plotly_click'
+  )![1];
+  act(() =>
+    onClick({
+      event: new MouseEvent('click'),
+      points: [
+        {
+          x: measurement.time,
+          y: measurement.flux,
+          pointIndex: 0,
+          curveNumber: mockReact.mock.lastCall![1].indexOf(trace),
+          data: trace,
+          fullData: trace,
+          customdata: trace.customdata[0],
+          'error_y.array': measurement.flux_err,
+        },
+      ],
+    } as unknown as PlotMouseEvent)
+  );
+
+  await waitFor(() =>
+    expect(screen.getByRole('img')).toHaveAttribute(
+      'src',
+      'blob:review-preview'
+    )
+  );
+  expect(preview).toHaveBeenCalledWith('src-1', 'm1', 'png', true);
+
+  fireEvent.change(screen.getByRole('combobox'), { target: { value: 'fits' } });
+  fireEvent.click(
+    within(screen.getByText('Download as').parentElement!).getByRole('button')
+  );
+  expect(download).toHaveBeenCalledWith('src-1', 'm1', 'fits', true);
+  preview.mockRestore();
+  download.mockRestore();
 });
 
 describe('Lightcurve container layout classes', () => {

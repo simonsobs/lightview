@@ -11,9 +11,7 @@ type UnassignedLightcurvePlotProps = {
 };
 
 /** Interactive flux-versus-time plot for an unassigned source, rendered through the same
- * Lightcurve component an assigned source's plot uses. There are no cutout images for
- * unassigned measurements yet, so a clicked marker's tooltip will show "Cutout Not Found"
- * for now. */
+ * Lightcurve component an assigned source's plot uses. */
 export function UnassignedLightcurvePlot({
   sourceId,
   measurements,
@@ -31,6 +29,7 @@ export function UnassignedLightcurvePlot({
   return (
     <Lightcurve
       lightcurveData={lightcurveData}
+      unassigned
       plotLayout={{ width: DEFAULT_PLOT_LAYOUT.width, height }}
       legendMarginTop={120}
       legendBottomRowYOffset={1.1}

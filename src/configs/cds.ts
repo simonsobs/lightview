@@ -14,8 +14,7 @@ export type SimbadHost = {
   nameResolver: 'sesame' | 'tap';
 };
 
-/** SIMBAD hosts in the order to try them. Both serve the same data, but the Harvard mirror has no
- * /cone endpoint, so cone searches go through TAP on both. */
+/** SIMBAD hosts in the initial search order. Cone searches use TAP on every host. */
 export const SIMBAD_HOSTS: SimbadHost[] = [
   {
     pagesUrl: 'https://simbad.cds.unistra.fr/simbad',
@@ -25,6 +24,11 @@ export const SIMBAD_HOSTS: SimbadHost[] = [
   {
     pagesUrl: 'https://simbad.cfa.harvard.edu/simbad',
     tapUrl: 'https://simbad.cfa.harvard.edu/simbad/sim-tap/sync',
+    nameResolver: 'tap',
+  },
+  {
+    pagesUrl: 'https://simbad.idia.ac.za/simbad',
+    tapUrl: 'https://simbad.idia.ac.za/simbad/sim-tap/sync',
     nameResolver: 'tap',
   },
 ];

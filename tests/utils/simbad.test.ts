@@ -245,13 +245,13 @@ describe('resolveSimbadObject', () => {
     expect(fetchMock).toHaveBeenCalledTimes(2);
   });
 
-  it('gives up after a second server failure', async () => {
+  it('gives up after every host returns a server failure', async () => {
     fetchMock.mockResolvedValue(
       textResponse('', false, 503, 'Service Unavailable')
     );
     const error = await expectResolveError(resolveSimbadObject('M31'), 'http');
     expect(error.message).toContain('503 Service Unavailable');
-    expect(fetchMock).toHaveBeenCalledTimes(2);
+    expect(fetchMock).toHaveBeenCalledTimes(SIMBAD_HOSTS.length);
   });
 
   it('maps fetch failures to a network error', async () => {
@@ -298,12 +298,13 @@ describe('buildSimbadConeQueryUrl', () => {
     expect(url.searchParams.get('format')).toBe('json');
     const query = url.searchParams.get('query');
     expect(query).toContain("CIRCLE('ICRS', 350, 5, 0.05)");
-    expect(query).toContain('ORDER BY nbref DESC');
+    expect(query).toContain('nbref + 0 AS refcount');
+    expect(query).toContain('ORDER BY refcount DESC');
   });
 });
 
 describe('searchSimbadCone', () => {
-  const rows = { data: [[0.1, 'M  31', 10.68, 41.27, 'AGN']] };
+  const rows = { data: [[0.1, 'M  31', 10.68, 41.27, 'AGN', 12]] };
   const jsonResponse = (body: unknown) =>
     ({ ok: true, json: () => Promise.resolve(body) }) as unknown as Response;
 
@@ -334,6 +335,23 @@ describe('searchSimbadCone', () => {
       .mockResolvedValueOnce(jsonResponse(rows));
     await expect(searchSimbadCone(10.68, 41.27, 2)).resolves.toHaveLength(1);
     expect(fetchMock.mock.calls[1][0]).toContain(SIMBAD_HOSTS[1].tapUrl);
+  });
+
+  it('falls back to IDIA when CDS and Harvard fail', async () => {
+    fetchMock
+      .mockRejectedValueOnce(new TypeError('Failed to fetch'))
+      .mockResolvedValueOnce(jsonResponse({ error: 'unexpected response' }))
+      .mockResolvedValue(jsonResponse(rows));
+
+    await expect(searchSimbadCone(10.68, 41.27, 2)).resolves.toHaveLength(1);
+    expect(fetchMock.mock.calls.map(([url]) => url)).toEqual([
+      expect.stringContaining(`${SIMBAD_HOSTS[0].tapUrl}?`),
+      expect.stringContaining(`${SIMBAD_HOSTS[1].tapUrl}?`),
+      expect.stringContaining('https://simbad.idia.ac.za/simbad/sim-tap/sync?'),
+    ]);
+    expect(buildSimbadObjectUrl('M 31')).toBe(
+      'https://simbad.idia.ac.za/simbad/sim-id?Ident=M+31'
+    );
   });
 
   it('rejects when every host fails, rather than reporting no matches', async () => {

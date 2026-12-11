@@ -291,12 +291,14 @@ export function buildSimbadConeQueryUrl(
   host: SimbadHost = SIMBAD_HOSTS[0]
 ): string {
   const position = `'ICRS', ${normalizeRa(ra)}, ${dec}`;
+  // Ordering directly by nbref exceeded the host timeout on IDIA. Adding zero
+  // preserves citation counts while allowing the query to complete in time.
   return buildTapUrl(
     host,
     `SELECT TOP 10 DISTANCE(POINT('ICRS', ra, dec), POINT(${position})) AS dist, ` +
-      'main_id, ra, dec, otype FROM basic ' +
+      'main_id, ra, dec, otype, nbref + 0 AS refcount FROM basic ' +
       `WHERE CONTAINS(POINT('ICRS', ra, dec), CIRCLE(${position}, ${radiusArcmin / 60})) = 1 ` +
-      'ORDER BY nbref DESC'
+      'ORDER BY refcount DESC'
   );
 }
 
