@@ -9,6 +9,8 @@ import {
 import { Link } from 'react-router';
 import { ColumnDef, InitialTableState } from '@tanstack/react-table';
 import AllSkyMap from './AllSkyMap';
+import SourceFluxFilter from './SourceFluxFilter';
+import { frequencyKey } from '../configs/socolors';
 import { SkySource, DataFileExtensions, FluxFilter } from '../types';
 import { DATA_EXT_OPTIONS } from '../configs/constants';
 import { Table } from './Table';
@@ -68,6 +70,9 @@ export function SkyExplorer({
   sources,
   bands,
   onSourceClick,
+  title = 'Sources by position',
+  subtitle = "Click a source's marker to preview its light curve",
+  height,
 }: SkyExplorerProps) {
   const [fluxFilter, setFluxFilter] = useState<FluxFilter | null>(null);
   const [filterResult, setFilterResult] = useState<{
@@ -105,7 +110,9 @@ export function SkyExplorer({
       active = false;
     };
   }, [fluxFilter]);
-  const appliedBand = fluxFilter?.flux_series ?? '';
+  const frequency = fluxFilter?.flux_frequency;
+  const appliedBand = frequency === undefined ? '' : frequencyKey(frequency);
+  const clearFilter = useCallback(() => setFluxFilter(null), []);
   const visibleSources = fluxFilter
     ? filterResult?.filter === fluxFilter
       ? filterResult.sources
@@ -195,7 +202,9 @@ export function SkyExplorer({
       {
         header:
           'Median Flux' +
-          (appliedBand === '' ? ', (unselected)' : `, ${appliedBand} (mJy)`),
+          (frequency === undefined
+            ? ', (unselected)'
+            : `, ${frequency} GHz (mJy)`),
         accessorFn: (row) => row.properties?.median_flux[appliedBand],
         cell: ({ row }) => {
           const flux = row.original.properties?.median_flux[appliedBand];
@@ -269,17 +278,32 @@ export function SkyExplorer({
         enableSorting: false,
       },
     ];
-  }, [appliedBand, handlePreview, dataDownloadExt]);
+  }, [appliedBand, frequency, handlePreview, dataDownloadExt]);
 
   return (
     <>
       <div ref={mapRef}>
+        <div className="all-sky-header">
+          <div className="title-container">
+            <p className="title-text">{title}</p>
+            {mapStatus !== 'failed' && (
+              <p className="subtitle-text">{subtitle}</p>
+            )}
+          </div>
+          <SourceFluxFilter
+            totalCount={mapSources.length}
+            bands={bands}
+            visibleCount={visibleSources.length}
+            filter={fluxFilter}
+            onApply={setFluxFilter}
+            onClear={clearFilter}
+          />
+        </div>
         <AllSkyMap
           sources={mapSources}
-          bands={bands}
+          height={height}
           onSourceClick={onSourceClick}
-          fluxFilter={fluxFilter}
-          setFluxFilter={setFluxFilter}
+          appliedBand={appliedBand}
           visibleSources={visibleSources}
           setInViewIds={setInViewIds}
           onLoadStatusChange={setMapStatus}

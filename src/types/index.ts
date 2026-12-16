@@ -1,5 +1,5 @@
 export type FluxFilter = {
-  flux_series: string;
+  flux_frequency: number;
   min_flux_mjy?: number;
   max_flux_mjy?: number;
   flux_start?: string;

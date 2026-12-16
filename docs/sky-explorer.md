@@ -50,12 +50,12 @@ Clicking a marker opens a preview panel with the source's light curve, broken ou
 
 The header above the map shows the total number of sources, for example _4,500 sources_, with _No filter applied_ below it. This count covers the whole sky, so it doesn't change as you pan or zoom. To show only sources within a certain brightness range in one frequency band:
 
-1. Click **Filter by median flux** and choose an **Array and frequency**.
+1. Click **Filter by median flux** and choose a **Frequency band**.
 2. Enter a minimum, a maximum, or both, in mJy. Leave either bound blank to keep that side open. Both bounds are inclusive.
 3. Leave the dates blank to use the 30 days ending at each source's last usable observation in that series. To compare sources over the same period, set both UTC dates. The start date is included and the end date is excluded.
 4. Click **Apply filter**.
 
-The map and table show sources with a median in the chosen range and window. A measured zero can match the filter. Sources without usable measurements in the series and window are excluded. The header shows the match count across the whole sky. The table shows each source's median for the selected series. Hover over a median to see the latest usable observation included in it.
+For each source, LightView takes the median in the selected window for each array that observed the band, then averages those medians with equal weight. The map and table show sources whose resulting band flux is within the chosen range. The filter opens above the sky map and is available when the map cannot load. A measured zero can match the filter. Sources without usable measurements in the series and window are excluded. The header shows the match count across the whole sky. The table shows each source's median for the selected series. Hover over a median to see the latest usable observation included in it.
 
 Click **Clear filter** next to the active filter to see all sources again.
 

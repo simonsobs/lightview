@@ -3,9 +3,17 @@
   "filter details" display in the header
 */
 
+.flux-filter-header {
+  display: flex;
+  flex: 1 1 460px;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 8px;
+}
+
 .flux-filter-controls {
   align-self: center;
-  width: 250px;
+  margin-inline-start: auto;
 }
 
 .flux-filter-btn-container {
@@ -69,12 +77,11 @@
 }
 
 .flux-filter-menu {
-  position: absolute;
-  z-index: 110;
+  position: relative;
   box-sizing: border-box;
-  width: min(320px, calc(100% - 6px));
+  width: min(360px, 100%);
+  margin-inline-start: auto;
   padding: 10px;
-  right: 3px;
   display: flex;
   flex-direction: column;
 }
@@ -126,7 +133,7 @@
 }
 
 .filter-details-container {
-  width: 300px;
+  min-width: 0;
 }
 
 .active-filter-subtitle-container {
@@ -140,7 +147,6 @@
 .active-filter-count,
 .active-filter-details {
   margin: 0;
-  text-wrap: nowrap;
 }
 
 .active-filter-count {
@@ -153,12 +159,12 @@
   font-size: 12px;
 }
 
-.apply-filter-btn.disabled {
+.apply-filter-btn:disabled {
   cursor: not-allowed;
   opacity: 0.5;
 }
 
-.apply-filter-btn.disabled:hover {
+.apply-filter-btn:disabled:hover {
   cursor: not-allowed;
   border-color: inherit;
 }

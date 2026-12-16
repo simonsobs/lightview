@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { frequencyKey } from '../configs/socolors';
 import type { FluxFilter } from '../types';
 
 interface FluxFilterMenuProps {
@@ -14,7 +15,9 @@ export default function FluxFilterMenu({
   onApply,
   onClose,
 }: FluxFilterMenuProps) {
-  const [band, setBand] = useState(initialFilter?.flux_series ?? '');
+  const [band, setBand] = useState(
+    initialFilter ? frequencyKey(initialFilter.flux_frequency) : ''
+  );
   const [minimum, setMinimum] = useState(
     String(initialFilter?.min_flux_mjy ?? '')
   );
@@ -41,7 +44,7 @@ export default function FluxFilterMenu({
         event.preventDefault();
         if (!band || invalidRange || invalidWindow) return;
         onApply({
-          flux_series: band,
+          flux_frequency: Number(band.slice(1)),
           min_flux_mjy: min,
           max_flux_mjy: max,
           flux_start: start ? `${start}T00:00:00Z` : undefined,
@@ -59,18 +62,21 @@ export default function FluxFilterMenu({
         ❌
       </button>
       <label>
-        Array and frequency
+        Frequency band
         <select value={band} onChange={(event) => setBand(event.target.value)}>
           <option value="">Select a band...</option>
           {Array.from(bands)
             .sort()
             .map((series) => (
-              <option key={series}>{series}</option>
+              <option key={series} value={series}>
+                {Number(series.slice(1))} GHz
+              </option>
             ))}
         </select>
       </label>
       <fieldset>
         <legend>Median flux (mJy)</legend>
+        <p>Array medians are averaged with equal weight.</p>
         <div className="min-max-inputs">
           <label>
             Minimum{' '}

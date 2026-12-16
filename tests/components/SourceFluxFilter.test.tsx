@@ -8,7 +8,7 @@ function renderFilter(filter: FluxFilter | null, visibleCount: number) {
   render(
     <SourceFluxFilter
       totalCount={4500}
-      bands={new Set(['pa5_150'])}
+      bands={new Set(['f150'])}
       visibleCount={visibleCount}
       filter={filter}
       onApply={onApply}
@@ -30,11 +30,11 @@ describe('SourceFluxFilter header', () => {
   });
 
   it('shows how many sources match and the active filter when filtered', () => {
-    renderFilter({ flux_series: 'pa5_150', max_flux_mjy: 1500 }, 250);
+    renderFilter({ flux_frequency: 150, max_flux_mjy: 1500 }, 250);
 
     expect(screen.getByText('250 of 4,500 sources match')).toBeInTheDocument();
     expect(
-      screen.getByText(/pa5_150 median flux ≤ 1500 mJy/)
+      screen.getByText(/150 GHz median flux ≤ 1500 mJy/)
     ).toBeInTheDocument();
     expect(
       screen.getByRole('button', { name: 'Clear filter' })
@@ -48,8 +48,8 @@ describe('SourceFluxFilter header', () => {
     fireEvent.click(
       screen.getByRole('button', { name: 'Filter by median flux' })
     );
-    fireEvent.change(screen.getByLabelText('Array and frequency'), {
-      target: { value: 'pa5_150' },
+    fireEvent.change(screen.getByLabelText('Frequency band'), {
+      target: { value: 'f150' },
     });
     fireEvent.change(screen.getByLabelText('Maximum'), {
       target: { value: '1500' },
@@ -65,7 +65,7 @@ describe('SourceFluxFilter header', () => {
     fireEvent.click(apply);
 
     expect(onApply).toHaveBeenCalledWith({
-      flux_series: 'pa5_150',
+      flux_frequency: 150,
       max_flux_mjy: 1500,
       flux_start: '2019-11-08T00:00:00Z',
       flux_end: '2019-11-09T00:00:00Z',
