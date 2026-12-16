@@ -1,16 +1,15 @@
 import { memo, useState } from 'react';
 import FluxFilterMenu from './FluxFilterMenu';
 import TooltipButton from './TooltipButton';
-import type { SkySource } from '../types';
+import type { FluxFilter } from '../types';
 import './styles/flux-filter.css';
 
 interface SourceFluxFilterProps {
-  sources: SkySource[];
+  totalCount: number;
   bands: Set<string>;
   visibleCount: number;
-  appliedBand: string;
-  appliedRange: number[];
-  onApply: (band: string, range: number[]) => void;
+  filter: FluxFilter | null;
+  onApply: (filter: FluxFilter) => void;
   onClear: () => void;
 }
 
@@ -21,16 +20,14 @@ interface SourceFluxFilterProps {
  * (mousemove over the sky map), which has nothing to do with this filter UI.
  */
 function SourceFluxFilter({
-  sources,
+  totalCount,
   bands,
   visibleCount,
-  appliedBand,
-  appliedRange,
+  filter,
   onApply,
   onClear,
 }: SourceFluxFilterProps) {
   const [showFluxFilter, setShowFluxFilter] = useState(false);
-  const hasActiveFilter = appliedBand !== '';
 
   return (
     <>
@@ -38,17 +35,24 @@ function SourceFluxFilter({
         {/* Counts sources across the whole sky. The number depends only on the filter, unlike the table's 
           count below the map, which follows the map's view */}
         <p className="active-filter-count">
-          {hasActiveFilter
-            ? `${visibleCount.toLocaleString()} of ${sources.length.toLocaleString()} sources match`
-            : `${sources.length.toLocaleString()} sources`}
+          {filter
+            ? `${visibleCount.toLocaleString()} of ${totalCount.toLocaleString()} sources match`
+            : `${totalCount.toLocaleString()} sources`}
         </p>
         {/* Always rendered, so the header keeps its height when a filter is applied or cleared */}
         <div className="active-filter-subtitle-container">
-          {hasActiveFilter ? (
+          {filter ? (
             <>
               <p className="active-filter-details subtitle-text">
-                Filtered on {appliedBand} from {appliedRange[0]} to{' '}
-                {appliedRange[1]} mJy
+                {filter.flux_series} median flux
+                {filter.min_flux_mjy !== undefined &&
+                  ` ≥ ${filter.min_flux_mjy} mJy`}
+                {filter.max_flux_mjy !== undefined &&
+                  ` ≤ ${filter.max_flux_mjy} mJy`}
+                {' · '}
+                {filter.flux_start && filter.flux_end
+                  ? `${filter.flux_start.slice(0, 10)} to ${filter.flux_end.slice(0, 10)} UTC (end excluded)`
+                  : '30 days ending at last usable observation'}
               </p>
               <TooltipButton
                 buttonClassName="clear-filter-btn"
@@ -81,12 +85,9 @@ function SourceFluxFilter({
       </div>
       {showFluxFilter && (
         <FluxFilterMenu
-          sources={sources}
           bands={bands}
-          initialBand={appliedBand}
-          initialRange={appliedRange}
+          initialFilter={filter}
           onApply={onApply}
-          onClear={onClear}
           onClose={() => setShowFluxFilter(false)}
         />
       )}

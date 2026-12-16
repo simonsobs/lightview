@@ -50,20 +50,14 @@ Clicking a marker opens a preview panel with the source's light curve, broken ou
 
 The header above the map shows the total number of sources, for example _4,500 sources_, with _No filter applied_ below it. This count covers the whole sky, so it doesn't change as you pan or zoom. To show only sources within a certain brightness range in one frequency band:
 
-1. Click **Filter by median flux** to open the filter menu.
-2. Choose a **Frequency band**. You can't apply a filter until you choose a band.
-3. Set the **Median flux range (mJy)** by dragging the slider handles or typing values into the **Min** and **Max** boxes. The range runs from 0.001 to 5 mJy. Typed values outside it are clamped to the nearest limit.
-4. While you adjust the range, the menu shows how many sources match, for example _250 of 4500 sources match_.
-5. Click **Apply filter**.
+1. Click **Filter by median flux** and choose an **Array and frequency**.
+2. Enter a minimum, a maximum, or both, in mJy. Leave either bound blank to keep that side open. Both bounds are inclusive.
+3. Leave the dates blank to use the 30 days ending at each source's last usable observation in that series. To compare sources over the same period, set both UTC dates. The start date is included and the end date is excluded.
+4. Click **Apply filter**.
 
-Once a filter is applied:
+The map and table show sources with a median in the chosen range and window. A measured zero can match the filter. Sources without usable measurements in the series and window are excluded. The header shows the match count across the whole sky. The table shows each source's median for the selected series. Hover over a median to see the latest usable observation included in it.
 
-- Sources outside the range are hidden from the map. Sources with no median flux in the chosen band are hidden too.
-- The markers that remain are colored to match the chosen frequency band.
-- The header shows how many sources match, for example _250 of 4,500 sources match_, and the active filter below it, for example _Filtered on f090 from 0.5 to 2 mJy_.
-- The table's **Median Flux** column shows each source's value in that band.
-
-To remove the filter, click the ❌ next to the active-filter summary, or click **Clear filter** in the filter menu.
+Click **Clear filter** next to the active filter to see all sources again.
 
 ## Sources table
 

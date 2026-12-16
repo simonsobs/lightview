@@ -1,3 +1,4 @@
+import type { FluxFilter } from '../types';
 import {
   BinnedLightcurveData,
   BinningStrategy,
@@ -165,7 +166,14 @@ export class LightcurveApiClient {
     return await this.get<T>(`/unassigned${path}`);
   }
 
-  async getSources() {
+  async getSources(filter?: FluxFilter) {
+    if (filter) {
+      const query = new URLSearchParams();
+      for (const [key, value] of Object.entries(filter)) {
+        if (value !== undefined) query.set(key, String(value));
+      }
+      return await this.getSource<SourceResponse[]>(`/?${query}`);
+    }
     return await this.cached('sources', () =>
       this.getSource<SourceResponse<number | null>[]>('/?observed_only=true')
     );

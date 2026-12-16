@@ -1,6 +1,7 @@
 import {
   useCallback,
   useDeferredValue,
+  useEffect,
   useMemo,
   useRef,
   useState,
@@ -8,8 +9,8 @@ import {
 import { Link } from 'react-router';
 import { ColumnDef, InitialTableState } from '@tanstack/react-table';
 import AllSkyMap from './AllSkyMap';
-import { SkySource, DataFileExtensions } from '../types';
-import { DATA_EXT_OPTIONS, MIN_MAX_FLUX_VALUES } from '../configs/constants';
+import { SkySource, DataFileExtensions, FluxFilter } from '../types';
+import { DATA_EXT_OPTIONS } from '../configs/constants';
 import { Table } from './Table';
 import { DownloadIcon } from './icons/DownloadIcon';
 import { LinkOutIcon } from './icons/LinkOutIcon';
@@ -29,8 +30,9 @@ export interface SkyExplorerProps {
   height?: number;
 }
 
-// Module-level so its identity never changes; the table is paginated because at the default
-// all-sky zoom every source is in view.
+const EMPTY_SOURCES: SkySource[] = [];
+
+// At the default all-sky zoom every source is in view.
 const TABLE_INITIAL_STATE: InitialTableState = {
   pagination: { pageSize: 25 },
 };
@@ -67,20 +69,57 @@ export function SkyExplorer({
   bands,
   onSourceClick,
 }: SkyExplorerProps) {
-  const [appliedBand, setAppliedBand] = useState('');
-  const [appliedRange, setAppliedRange] = useState(MIN_MAX_FLUX_VALUES);
-  // The set of sources currently shown on the map. Derived (rather than copied into its own
-  // state on "Apply") so that it automatically recomputes if `sources` itself changes (e.g. a
-  // refetch) while a filter is active; otherwise, a stale filter snapshot would keep hiding
-  // markers from the old source list after the catalog below has already been rebuilt with new
-  // ones.
-  const visibleSources = useMemo(() => {
-    if (appliedBand === '') return sources;
-    return sources.filter((s) => {
-      const flux = s.properties?.median_flux[appliedBand];
-      return flux != null && flux >= appliedRange[0] && flux <= appliedRange[1];
-    });
-  }, [sources, appliedBand, appliedRange]);
+  const [fluxFilter, setFluxFilter] = useState<FluxFilter | null>(null);
+  const [filterResult, setFilterResult] = useState<{
+    filter: FluxFilter;
+    sources: SkySource[];
+    error?: string;
+  } | null>(null);
+  useEffect(() => {
+    if (!fluxFilter) return;
+    let active = true;
+    lightcurveApi.getSources(fluxFilter).then(
+      (rows) => {
+        if (!active) return;
+        setFilterResult({
+          filter: fluxFilter,
+          sources: rows.map((row) => ({
+            sourceId: row.source_id,
+            name: row.name,
+            ra: row.ra,
+            dec: row.dec,
+            properties: row.properties,
+          })),
+        });
+      },
+      (error: unknown) => {
+        if (active)
+          setFilterResult({
+            filter: fluxFilter,
+            sources: [],
+            error: error instanceof Error ? error.message : String(error),
+          });
+      }
+    );
+    return () => {
+      active = false;
+    };
+  }, [fluxFilter]);
+  const appliedBand = fluxFilter?.flux_series ?? '';
+  const visibleSources = fluxFilter
+    ? filterResult?.filter === fluxFilter
+      ? filterResult.sources
+      : EMPTY_SOURCES
+    : sources;
+
+  const mapSources = useMemo(() => {
+    if (visibleSources === sources || !visibleSources.length) return sources;
+    const known = new Set(sources.map((source) => source.sourceId));
+    const added = visibleSources.filter(
+      (source) => !known.has(source.sourceId)
+    );
+    return added.length ? [...sources, ...added] : sources;
+  }, [sources, visibleSources]);
 
   // Ids of every source (filtered or not) within the map's current field of view, reported by
   // AllSkyMap once the camera settles after a pan/zoom/resize. null until Aladin has
@@ -160,10 +199,18 @@ export function SkyExplorer({
         accessorFn: (row) => row.properties?.median_flux[appliedBand],
         cell: ({ row }) => {
           const flux = row.original.properties?.median_flux[appliedBand];
+          const windowEnd =
+            row.original.properties?.flux_summaries?.[appliedBand]?.window_end;
           return flux == null ? (
-            '-'
+            'No data'
           ) : (
-            <span title={String(flux)}>{flux.toFixed(3)}</span>
+            <span
+              title={
+                windowEnd ? `Latest usable observation ${windowEnd}` : undefined
+              }
+            >
+              {flux.toFixed(3)}
+            </span>
           );
         },
         enableSorting: appliedBand === '' ? false : true,
@@ -228,18 +275,22 @@ export function SkyExplorer({
     <>
       <div ref={mapRef}>
         <AllSkyMap
-          sources={sources}
+          sources={mapSources}
           bands={bands}
           onSourceClick={onSourceClick}
-          appliedBand={appliedBand}
-          setAppliedBand={setAppliedBand}
-          appliedRange={appliedRange}
-          setAppliedRange={setAppliedRange}
+          fluxFilter={fluxFilter}
+          setFluxFilter={setFluxFilter}
           visibleSources={visibleSources}
           setInViewIds={setInViewIds}
           onLoadStatusChange={setMapStatus}
         />
       </div>
+      {fluxFilter && filterResult?.filter !== fluxFilter && (
+        <p role="status">Applying flux filter…</p>
+      )}
+      {fluxFilter &&
+        filterResult?.filter === fluxFilter &&
+        filterResult.error && <p role="alert">{filterResult.error}</p>}
       {fallbackCone && (
         <div className="all-sky-cone-fallback" role="status">
           <p>

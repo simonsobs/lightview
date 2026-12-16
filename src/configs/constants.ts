@@ -46,7 +46,6 @@ export const DEFAULT_HOMEPAGE_PLOT_LAYOUT = {
   height: DEFAULT_PLOT_LAYOUT.height * 0.75,
 };
 
-export const MIN_MAX_FLUX_VALUES = [0.001, 5];
 
 /** Horizontal FOV (degrees) the all-sky map zooms to after a "Search by catalog via SIMBAD" lookup */
 export const CATALOG_SEARCH_FOV_DEG = 10;

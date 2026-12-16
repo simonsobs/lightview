@@ -1,3 +1,17 @@
+export type FluxFilter = {
+  flux_series: string;
+  min_flux_mjy?: number;
+  max_flux_mjy?: number;
+  flux_start?: string;
+  flux_end?: string;
+};
+
+type FluxSummary = {
+  median_mjy: number;
+  window_end: string;
+  sample_count: number;
+};
+
 type SourceBase<Coordinate extends number | null = number> = {
   source_id: string;
   ra: Coordinate;
@@ -34,6 +48,7 @@ export type SourceResponse<Coordinate extends number | null = number> =
     } | null;
     properties?: {
       median_flux: Record<string, number>;
+      flux_summaries?: Record<string, FluxSummary>;
     };
   } & Partial<SourceReview>;
 
@@ -289,5 +304,6 @@ export interface SkySource {
   name: string;
   properties?: {
     median_flux: Record<string, number>;
+    flux_summaries?: Record<string, FluxSummary>;
   };
 }

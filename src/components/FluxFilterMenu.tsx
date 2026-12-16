@@ -1,228 +1,133 @@
-import { useMemo, useState } from 'react';
-import { Range as ReactRange, getTrackBackground } from 'react-range';
-import { MIN_MAX_FLUX_VALUES } from '../configs/constants';
-import type { SkySource } from '../types';
-import TooltipButton from './TooltipButton';
+import { useState } from 'react';
+import type { FluxFilter } from '../types';
 
 interface FluxFilterMenuProps {
-  sources: SkySource[];
   bands: Set<string>;
-  initialBand: string;
-  initialRange: number[];
-  onApply: (band: string, range: number[]) => void;
-  onClear: () => void;
+  initialFilter: FluxFilter | null;
+  onApply: (filter: FluxFilter) => void;
   onClose: () => void;
 }
 
-/** Clamps a source's number input to the slider's bounds, falling back to the previous
- * value on non-numeric input (e.g. while the field is momentarily empty) instead of letting
- * NaN silently break every flux comparison. */
-function clampFluxInput(rawValue: string, previousValue: number): number {
-  const parsed = Number(rawValue);
-  if (Number.isNaN(parsed)) return previousValue;
-  return Math.min(
-    Math.max(parsed, MIN_MAX_FLUX_VALUES[0]),
-    MIN_MAX_FLUX_VALUES[1]
-  );
-}
-
-/**
- * The popup menu for choosing a frequency band + median flux range to filter the all-sky map
- * by. Keeps its own in-progress ("pending") selections local so dragging the slider only
- * re-renders this menu, not the rest of the map - see SourceFluxFilter for how it's mounted.
- */
 export default function FluxFilterMenu({
-  sources,
   bands,
-  initialBand,
-  initialRange,
+  initialFilter,
   onApply,
-  onClear,
   onClose,
 }: FluxFilterMenuProps) {
-  const [pendingBand, setPendingBand] = useState(initialBand);
-  const [pendingRange, setPendingRange] = useState(initialRange);
-
-  const tempFilteredSources = useMemo(() => {
-    if (pendingBand === '') return sources;
-    return sources.filter((s) => {
-      const flux = s.properties?.median_flux[pendingBand];
-      return flux != null && flux >= pendingRange[0] && flux <= pendingRange[1];
-    });
-  }, [sources, pendingBand, pendingRange]);
-
-  const disableApplyFilterBtn = pendingBand === '';
-
-  const trackBackground = useMemo(() => {
-    return getTrackBackground({
-      values: pendingRange,
-      colors: ['#ccc', '#548BF4', '#ccc'],
-      min: MIN_MAX_FLUX_VALUES[0],
-      max: MIN_MAX_FLUX_VALUES[1],
-    });
-  }, [pendingRange]);
+  const [band, setBand] = useState(initialFilter?.flux_series ?? '');
+  const [minimum, setMinimum] = useState(
+    String(initialFilter?.min_flux_mjy ?? '')
+  );
+  const [maximum, setMaximum] = useState(
+    String(initialFilter?.max_flux_mjy ?? '')
+  );
+  const [start, setStart] = useState(
+    initialFilter?.flux_start?.slice(0, 10) ?? ''
+  );
+  const [end, setEnd] = useState(initialFilter?.flux_end?.slice(0, 10) ?? '');
+  const min = minimum === '' ? undefined : Number(minimum);
+  const max = maximum === '' ? undefined : Number(maximum);
+  const invalidRange =
+    (min !== undefined && !Number.isFinite(min)) ||
+    (max !== undefined && !Number.isFinite(max)) ||
+    (min !== undefined && max !== undefined && min > max);
+  const invalidWindow =
+    Boolean(start || end) && (!start || !end || start >= end);
 
   return (
-    <div className="flux-filter-menu">
+    <form
+      className="flux-filter-menu"
+      onSubmit={(event) => {
+        event.preventDefault();
+        if (!band || invalidRange || invalidWindow) return;
+        onApply({
+          flux_series: band,
+          min_flux_mjy: min,
+          max_flux_mjy: max,
+          flux_start: start ? `${start}T00:00:00Z` : undefined,
+          flux_end: end ? `${end}T00:00:00Z` : undefined,
+        });
+        onClose();
+      }}
+    >
       <button
         type="button"
-        onClick={onClose}
         className="close-flux-menu-btn"
+        onClick={onClose}
         aria-label="Close filter menu"
       >
         ❌
       </button>
       <label>
-        Frequency band
-        <select
-          aria-label="Frequency band"
-          value={pendingBand}
-          onChange={(e) => setPendingBand(e.target.value)}
-        >
-          <option key="default" value="">
-            Select a band...
-          </option>
-          {Array.from(bands).map((b) => (
-            <option value={b} key={b}>
-              {b}
-            </option>
-          ))}
+        Array and frequency
+        <select value={band} onChange={(event) => setBand(event.target.value)}>
+          <option value="">Select a band...</option>
+          {Array.from(bands)
+            .sort()
+            .map((series) => (
+              <option key={series}>{series}</option>
+            ))}
         </select>
       </label>
-      <label>Median flux range (mJy)</label>
-      <ReactRange
-        values={pendingRange}
-        min={MIN_MAX_FLUX_VALUES[0]}
-        max={MIN_MAX_FLUX_VALUES[1]}
-        step={0.001}
-        onChange={(vals) => setPendingRange(vals)}
-        renderThumb={({ props, isDragged }) => {
-          const { key, ...thumbProps } = props;
-          return (
-            <div
-              key={key}
-              {...thumbProps}
-              style={{
-                ...thumbProps.style,
-                height: '20px',
-                width: '20px',
-                borderRadius: '4px',
-                backgroundColor: '#FFF',
-                display: 'flex',
-                justifyContent: 'center',
-                alignItems: 'center',
-                boxShadow: '0 0 5px #bbb',
-              }}
-            >
-              <div
-                style={{
-                  height: '10px',
-                  width: '3px',
-                  backgroundColor: isDragged ? '#548BF4' : '#CCC',
-                }}
-              />
-            </div>
-          );
-        }}
-        renderTrack={({ props, children }) => (
-          <div
-            onMouseDown={props.onMouseDown}
-            onTouchStart={props.onTouchStart}
-            style={{
-              ...props.style,
-              height: '12px',
-              display: 'flex',
-              margin: '10px 20px',
-              zIndex: 2,
-            }}
-          >
-            <div
-              ref={props.ref}
-              style={{
-                height: '5px',
-                width: '100%',
-                borderRadius: '4px',
-                background: trackBackground,
-                alignSelf: 'center',
-              }}
-            >
-              {children}
-            </div>
-          </div>
+      <fieldset>
+        <legend>Median flux (mJy)</legend>
+        <div className="min-max-inputs">
+          <label>
+            Minimum{' '}
+            <input
+              type="number"
+              step="any"
+              value={minimum}
+              onChange={(event) => setMinimum(event.target.value)}
+            />
+          </label>
+          <label>
+            Maximum{' '}
+            <input
+              type="number"
+              step="any"
+              value={maximum}
+              onChange={(event) => setMaximum(event.target.value)}
+            />
+          </label>
+        </div>
+        {invalidRange && (
+          <p role="alert">Enter a minimum at or below the maximum.</p>
         )}
-      />
-      <div className="min-max-inputs">
+      </fieldset>
+      <fieldset>
+        <legend>Observation window (UTC)</legend>
+        <p>
+          Leave both dates blank for the 30 days ending at each source’s latest
+          usable observation.
+        </p>
         <label>
-          Min
+          Start date{' '}
           <input
-            min={MIN_MAX_FLUX_VALUES[0]}
-            max={MIN_MAX_FLUX_VALUES[1]}
-            type="number"
-            onChange={(e) =>
-              setPendingRange((prev) => [
-                clampFluxInput(e.target.value, prev[0]),
-                prev[1],
-              ])
-            }
-            value={pendingRange[0]}
-            step={0.001}
+            type="date"
+            value={start}
+            onChange={(event) => setStart(event.target.value)}
           />
         </label>
-        <span>to</span>
         <label>
-          Max
+          End date (exclusive){' '}
           <input
-            min={MIN_MAX_FLUX_VALUES[0]}
-            max={MIN_MAX_FLUX_VALUES[1]}
-            type="number"
-            onChange={(e) =>
-              setPendingRange((prev) => [
-                prev[0],
-                clampFluxInput(e.target.value, prev[1]),
-              ])
-            }
-            value={pendingRange[1]}
-            step={0.001}
+            type="date"
+            value={end}
+            onChange={(event) => setEnd(event.target.value)}
           />
         </label>
-      </div>
-      <span className="temp-filters-details">
-        {tempFilteredSources.length} of {sources.length} sources match
-      </span>
-      <div className="filter-btns-container">
-        <TooltipButton
-          buttonClassName={
-            'flux-filter-btn apply-filter-btn' +
-            (disableApplyFilterBtn ? ' disabled' : '')
-          }
-          tooltipClassName="flux-filter-btn-tooltip apply"
-          tooltipText={
-            disableApplyFilterBtn
-              ? 'Select a frequency band'
-              : 'Apply and close menu'
-          }
-          onClick={() => {
-            if (disableApplyFilterBtn) return;
-            onApply(pendingBand, pendingRange);
-            onClose();
-          }}
-          disabled={disableApplyFilterBtn}
-        >
-          Apply filter
-        </TooltipButton>
-        <TooltipButton
-          buttonClassName="flux-filter-btn clear"
-          tooltipClassName="flux-filter-btn-tooltip clear"
-          tooltipText="Clear and reset filters"
-          onClick={() => {
-            setPendingBand('');
-            setPendingRange(MIN_MAX_FLUX_VALUES);
-            onClear();
-          }}
-        >
-          Clear filter
-        </TooltipButton>
-      </div>
-    </div>
+        {invalidWindow && (
+          <p role="alert">Enter both dates, with the end after the start.</p>
+        )}
+      </fieldset>
+      <button
+        type="submit"
+        className="flux-filter-btn apply-filter-btn"
+        disabled={!band || invalidRange || invalidWindow}
+      >
+        Apply filter
+      </button>
+    </form>
   );
 }

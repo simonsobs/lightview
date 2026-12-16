@@ -12,7 +12,6 @@ import {
   CATALOG_SEARCH_CONE_RADIUS_ARCMIN,
   CATALOG_SEARCH_FOV_DEG,
   CONE_SEARCH_FOV_MARGIN,
-  MIN_MAX_FLUX_VALUES,
 } from '../configs/constants';
 import {
   FREQUENCY_COLORS,
@@ -21,7 +20,7 @@ import {
 } from '../configs/socolors';
 import { ALL_SKY_ALADIN_SURVEY } from '../configs/cds';
 import { SkyExplorerProps } from './SkyExplorer';
-import { SkySource } from '../types';
+import { FluxFilter, SkySource } from '../types';
 import { useWebGLContextRecovery } from '../hooks/useWebGLContextRecovery';
 import { WebGLContextLostOverlay } from './WebGLContextLostOverlay';
 import { SkyMapStatusOverlay } from './SkyMapStatusOverlay';
@@ -36,10 +35,8 @@ import { CloseIcon } from './icons/CloseIcon';
 import { LinkOutIcon } from './icons/LinkOutIcon';
 
 type AllSkyMapProps = SkyExplorerProps & {
-  appliedBand: string;
-  setAppliedBand: (band: string) => void;
-  appliedRange: number[];
-  setAppliedRange: (fluxes: number[]) => void;
+  fluxFilter: FluxFilter | null;
+  setFluxFilter: (filter: FluxFilter | null) => void;
   visibleSources: SkySource[];
   /** Called with the ids of every source (filtered or not) within the map's current field of
    * view, once the camera settles; only called when that set actually changes. */
@@ -118,7 +115,7 @@ const getShapeFunction =
     canvasCtx.closePath();
     // Sets AllSkyMap marker colors to the filter's applied freq band, if selected
     // and defined in FREQUENCY_COLORS
-    const freq = Number(appliedBand.split('_')[1]);
+    const freq = Number(appliedBand.split('_').pop());
     canvasCtx.fillStyle =
       FREQUENCY_COLORS[frequencyKey(freq)] ?? SO_FALLBACK_COLOR;
     canvasCtx.globalAlpha = 0.8;
@@ -137,10 +134,8 @@ function AllSkyMap({
   subtitle = "Click a source's marker to preview its light curve",
   height = 600,
   onSourceClick,
-  appliedBand,
-  setAppliedBand,
-  appliedRange,
-  setAppliedRange,
+  fluxFilter,
+  setFluxFilter,
   visibleSources,
   setInViewIds,
   onLoadStatusChange,
@@ -522,7 +517,7 @@ function AllSkyMap({
     if (!catalog) return;
     const visibleIds = new Set(visibleSources.map((s) => s.sourceId));
     guard(() => {
-      catalog.setShape(getShapeFunction(appliedBand));
+      catalog.setShape(getShapeFunction(fluxFilter?.flux_series ?? ''));
       catalog.getSources().forEach((s) => {
         const isVisible = visibleIds.has(s.data?.sourceId);
         if (isVisible) {
@@ -532,7 +527,7 @@ function AllSkyMap({
         }
       });
     });
-  }, [visibleSources, appliedBand, viewerGeneration, guard]);
+  }, [sources, visibleSources, fluxFilter, viewerGeneration, guard]);
 
   // Centers and zooms on a target from the navigation bar's catalog or cone search, then pins a
   // popup (position and a link-out) to it until dismissed. A named object gets a
@@ -701,18 +696,10 @@ function AllSkyMap({
   // Stable identities so the memoized SourceFluxFilter doesn't re-render just because AllSkyMap
   // re-rendered for an unrelated reason (e.g. hoveredSource changing on every mouse move). The
   // setters are SkyExplorer's useState setters, so they never change either.
-  const handleApplyFilter = useCallback(
-    (band: string, range: number[]) => {
-      setAppliedBand(band);
-      setAppliedRange(range);
-    },
-    [setAppliedBand, setAppliedRange]
+  const handleClearFilter = useCallback(
+    () => setFluxFilter(null),
+    [setFluxFilter]
   );
-
-  const handleClearFilter = useCallback(() => {
-    setAppliedBand('');
-    setAppliedRange(MIN_MAX_FLUX_VALUES);
-  }, [setAppliedBand, setAppliedRange]);
 
   return (
     <div className="all-sky-wrapper">
@@ -722,12 +709,11 @@ function AllSkyMap({
           <p className="subtitle-text">{subtitle}</p>
         </div>
         <SourceFluxFilter
-          sources={sources}
+          totalCount={sources.length}
           bands={bands}
           visibleCount={visibleSources.length}
-          appliedBand={appliedBand}
-          appliedRange={appliedRange}
-          onApply={handleApplyFilter}
+          filter={fluxFilter}
+          onApply={setFluxFilter}
           onClear={handleClearFilter}
         />
       </div>
