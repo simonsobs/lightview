@@ -27,6 +27,10 @@ function SourceFluxFilter({
   onClear,
 }: SourceFluxFilterProps) {
   const [showFluxFilter, setShowFluxFilter] = useState(false);
+  const clearFilter = () => {
+    onClear();
+    setShowFluxFilter(false);
+  };
 
   return (
     <>
@@ -59,7 +63,7 @@ function SourceFluxFilter({
                   tooltipClassName="clear-filter-btn-tooltip"
                   tooltipText="Clear filter"
                   ariaLabel="Clear filter"
-                  onClick={onClear}
+                  onClick={clearFilter}
                 >
                   ❌
                 </TooltipButton>
@@ -89,6 +93,7 @@ function SourceFluxFilter({
           bands={bands}
           initialFilter={filter}
           onApply={onApply}
+          onClear={clearFilter}
           onClose={() => setShowFluxFilter(false)}
         />
       )}

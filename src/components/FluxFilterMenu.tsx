@@ -6,6 +6,7 @@ interface FluxFilterMenuProps {
   bands: Set<string>;
   initialFilter: FluxFilter | null;
   onApply: (filter: FluxFilter) => void;
+  onClear: () => void;
   onClose: () => void;
 }
 
@@ -13,6 +14,7 @@ export default function FluxFilterMenu({
   bands,
   initialFilter,
   onApply,
+  onClear,
   onClose,
 }: FluxFilterMenuProps) {
   const [band, setBand] = useState(
@@ -39,6 +41,7 @@ export default function FluxFilterMenu({
 
   return (
     <form
+      aria-label="Flux filter"
       className="flux-filter-menu"
       onSubmit={(event) => {
         event.preventDefault();
@@ -128,13 +131,24 @@ export default function FluxFilterMenu({
           <p role="alert">Enter both dates, with the end after the start.</p>
         )}
       </fieldset>
-      <button
-        type="submit"
-        className="flux-filter-btn apply-filter-btn"
-        disabled={!band || invalidRange || invalidWindow}
-      >
-        Apply filter
-      </button>
+      <div className="filter-btns-container">
+        <button
+          type="submit"
+          className="flux-filter-btn apply-filter-btn"
+          disabled={!band || invalidRange || invalidWindow}
+        >
+          Apply filter
+        </button>
+        {initialFilter && (
+          <button
+            type="button"
+            className="flux-filter-btn clear"
+            onClick={onClear}
+          >
+            Clear filter
+          </button>
+        )}
+      </div>
     </form>
   );
 }

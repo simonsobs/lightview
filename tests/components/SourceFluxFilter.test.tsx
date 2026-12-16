@@ -1,9 +1,13 @@
 import { describe, it, expect, vi } from 'vitest';
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import SourceFluxFilter from '../../src/components/SourceFluxFilter';
 import type { FluxFilter } from '../../src/types';
 
-function renderFilter(filter: FluxFilter | null, visibleCount: number) {
+function renderFilter(
+  filter: FluxFilter | null,
+  visibleCount: number,
+  onClear = vi.fn()
+) {
   const onApply = vi.fn();
   render(
     <SourceFluxFilter
@@ -12,7 +16,7 @@ function renderFilter(filter: FluxFilter | null, visibleCount: number) {
       visibleCount={visibleCount}
       filter={filter}
       onApply={onApply}
-      onClear={vi.fn()}
+      onClear={onClear}
     />
   );
   return onApply;
@@ -40,6 +44,25 @@ describe('SourceFluxFilter header', () => {
       screen.getByRole('button', { name: 'Clear filter' })
     ).toBeInTheDocument();
     expect(screen.queryByText('No filter applied')).not.toBeInTheDocument();
+  });
+
+  it('clears the active filter from the menu and closes it', () => {
+    const onClear = vi.fn();
+    const onApply = renderFilter(
+      { flux_frequency: 150, min_flux_mjy: 100 },
+      250,
+      onClear
+    );
+
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Filter by median flux' })
+    );
+    const menu = screen.getByRole('form', { name: 'Flux filter' });
+    fireEvent.click(within(menu).getByRole('button', { name: 'Clear filter' }));
+
+    expect(onClear).toHaveBeenCalledOnce();
+    expect(onApply).not.toHaveBeenCalled();
+    expect(menu).not.toBeInTheDocument();
   });
 
   it('accepts a maximum above 5 mJy and submits a paired UTC window', () => {

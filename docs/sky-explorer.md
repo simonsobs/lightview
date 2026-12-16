@@ -57,7 +57,7 @@ The header above the map shows the total number of sources, for example _4,500 s
 
 For each source, LightView takes the median in the selected window for each array that observed the band, then averages those medians with equal weight. The map and table show sources whose resulting band flux is within the chosen range. The filter opens above the sky map and is available when the map cannot load. A measured zero can match the filter. Sources without usable measurements in the series and window are excluded. The header shows the match count across the whole sky. The table shows each source's median for the selected series. Hover over a median to see the latest usable observation included in it.
 
-Click **Clear filter** next to the active filter to see all sources again.
+To remove the filter, click the ❌ next to the active-filter summary, or click **Clear filter** in the filter menu.
 
 ## Sources table
 
