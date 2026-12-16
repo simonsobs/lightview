@@ -79,7 +79,7 @@ export default function FluxFilterMenu({
         <p>Array medians are averaged with equal weight.</p>
         <div className="min-max-inputs">
           <label>
-            Minimum{' '}
+            Minimum (optional){' '}
             <input
               type="number"
               step="any"
@@ -88,10 +88,11 @@ export default function FluxFilterMenu({
             />
           </label>
           <label>
-            Maximum{' '}
+            Maximum (optional){' '}
             <input
               type="number"
               step="any"
+              placeholder="No upper limit"
               value={maximum}
               onChange={(event) => setMaximum(event.target.value)}
             />

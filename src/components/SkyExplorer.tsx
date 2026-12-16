@@ -11,7 +11,12 @@ import { ColumnDef, InitialTableState } from '@tanstack/react-table';
 import AllSkyMap from './AllSkyMap';
 import SourceFluxFilter from './SourceFluxFilter';
 import { frequencyKey } from '../configs/socolors';
-import { SkySource, DataFileExtensions, FluxFilter } from '../types';
+import {
+  SkySource,
+  DataFileExtensions,
+  FluxFilter,
+  hasPosition,
+} from '../types';
 import { DATA_EXT_OPTIONS } from '../configs/constants';
 import { Table } from './Table';
 import { DownloadIcon } from './icons/DownloadIcon';
@@ -88,7 +93,7 @@ export function SkyExplorer({
         if (!active) return;
         setFilterResult({
           filter: fluxFilter,
-          sources: rows.map((row) => ({
+          sources: rows.filter(hasPosition).map((row) => ({
             sourceId: row.source_id,
             name: row.name,
             ra: row.ra,

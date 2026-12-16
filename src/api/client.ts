@@ -168,11 +168,13 @@ export class LightcurveApiClient {
 
   async getSources(filter?: FluxFilter) {
     if (filter) {
-      const query = new URLSearchParams();
+      const query = new URLSearchParams({ observed_only: 'true' });
       for (const [key, value] of Object.entries(filter)) {
         if (value !== undefined) query.set(key, String(value));
       }
-      return await this.getSource<SourceResponse[]>(`/?${query}`);
+      return await this.getSource<SourceResponse<number | null>[]>(
+        `/?${query}`
+      );
     }
     return await this.cached('sources', () =>
       this.getSource<SourceResponse<number | null>[]>('/?observed_only=true')

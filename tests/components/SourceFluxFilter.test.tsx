@@ -51,7 +51,7 @@ describe('SourceFluxFilter header', () => {
     fireEvent.change(screen.getByLabelText('Frequency band'), {
       target: { value: 'f150' },
     });
-    fireEvent.change(screen.getByLabelText('Maximum'), {
+    fireEvent.change(screen.getByLabelText('Maximum (optional)'), {
       target: { value: '1500' },
     });
     fireEvent.change(screen.getByLabelText('Start date'), {
@@ -70,5 +70,27 @@ describe('SourceFluxFilter header', () => {
       flux_start: '2019-11-08T00:00:00Z',
       flux_end: '2019-11-09T00:00:00Z',
     });
+  });
+
+  it('applies a minimum with no upper limit after clearing the maximum', () => {
+    const onApply = renderFilter(
+      { flux_frequency: 150, min_flux_mjy: 100, max_flux_mjy: 1500 },
+      250
+    );
+
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Filter by median flux' })
+    );
+    fireEvent.change(screen.getByLabelText('Maximum (optional)'), {
+      target: { value: '' },
+    });
+
+    const apply = screen.getByRole('button', { name: 'Apply filter' });
+    expect(apply).toBeEnabled();
+    fireEvent.click(apply);
+    const [filter] = onApply.mock.calls[0];
+    expect(filter.flux_frequency).toBe(150);
+    expect(filter.min_flux_mjy).toBe(100);
+    expect(filter.max_flux_mjy).toBeUndefined();
   });
 });
