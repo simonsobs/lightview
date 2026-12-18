@@ -53,10 +53,7 @@ function SourceFluxFilter({
                     ` ≥ ${filter.min_flux_mjy} mJy`}
                   {filter.max_flux_mjy !== undefined &&
                     ` ≤ ${filter.max_flux_mjy} mJy`}
-                  {' · '}
-                  {filter.flux_start && filter.flux_end
-                    ? `${filter.flux_start.slice(0, 10)} to ${filter.flux_end.slice(0, 10)} UTC (end excluded)`
-                    : '30 days ending at last usable observation'}
+                  {' · 30 days ending at last usable observation'}
                 </p>
                 <TooltipButton
                   buttonClassName="clear-filter-btn"

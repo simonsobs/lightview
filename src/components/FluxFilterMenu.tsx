@@ -26,32 +26,23 @@ export default function FluxFilterMenu({
   const [maximum, setMaximum] = useState(
     String(initialFilter?.max_flux_mjy ?? '')
   );
-  const [start, setStart] = useState(
-    initialFilter?.flux_start?.slice(0, 10) ?? ''
-  );
-  const [end, setEnd] = useState(initialFilter?.flux_end?.slice(0, 10) ?? '');
   const min = minimum === '' ? undefined : Number(minimum);
   const max = maximum === '' ? undefined : Number(maximum);
   const invalidRange =
     (min !== undefined && !Number.isFinite(min)) ||
     (max !== undefined && !Number.isFinite(max)) ||
     (min !== undefined && max !== undefined && min > max);
-  const invalidWindow =
-    Boolean(start || end) && (!start || !end || start >= end);
-
   return (
     <form
       aria-label="Flux filter"
       className="flux-filter-menu"
       onSubmit={(event) => {
         event.preventDefault();
-        if (!band || invalidRange || invalidWindow) return;
+        if (!band || invalidRange) return;
         onApply({
           flux_frequency: Number(band.slice(1)),
           min_flux_mjy: min,
           max_flux_mjy: max,
-          flux_start: start ? `${start}T00:00:00Z` : undefined,
-          flux_end: end ? `${end}T00:00:00Z` : undefined,
         });
         onClose();
       }}
@@ -79,7 +70,10 @@ export default function FluxFilterMenu({
       </label>
       <fieldset>
         <legend>Median flux (mJy)</legend>
-        <p>Array medians are averaged with equal weight.</p>
+        <p>
+          Array medians use the 30 days ending at each source’s latest usable
+          observation in the band and are averaged with equal weight.
+        </p>
         <div className="min-max-inputs">
           <label>
             Minimum (optional){' '}
@@ -105,37 +99,11 @@ export default function FluxFilterMenu({
           <p role="alert">Enter a minimum at or below the maximum.</p>
         )}
       </fieldset>
-      <fieldset>
-        <legend>Observation window (UTC)</legend>
-        <p>
-          Leave both dates blank for the 30 days ending at each source’s latest
-          usable observation.
-        </p>
-        <label>
-          Start date{' '}
-          <input
-            type="date"
-            value={start}
-            onChange={(event) => setStart(event.target.value)}
-          />
-        </label>
-        <label>
-          End date (exclusive){' '}
-          <input
-            type="date"
-            value={end}
-            onChange={(event) => setEnd(event.target.value)}
-          />
-        </label>
-        {invalidWindow && (
-          <p role="alert">Enter both dates, with the end after the start.</p>
-        )}
-      </fieldset>
       <div className="filter-btns-container">
         <button
           type="submit"
           className="flux-filter-btn apply-filter-btn"
-          disabled={!band || invalidRange || invalidWindow}
+          disabled={!band || invalidRange}
         >
           Apply filter
         </button>

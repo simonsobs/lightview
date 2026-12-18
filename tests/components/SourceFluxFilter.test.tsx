@@ -65,7 +65,7 @@ describe('SourceFluxFilter header', () => {
     expect(menu).not.toBeInTheDocument();
   });
 
-  it('accepts a maximum above 5 mJy and submits a paired UTC window', () => {
+  it('accepts a maximum above 5 mJy', () => {
     const onApply = renderFilter(null, 4500);
 
     fireEvent.click(
@@ -77,21 +77,13 @@ describe('SourceFluxFilter header', () => {
     fireEvent.change(screen.getByLabelText('Maximum (optional)'), {
       target: { value: '1500' },
     });
-    fireEvent.change(screen.getByLabelText('Start date'), {
-      target: { value: '2019-11-08' },
-    });
     const apply = screen.getByRole('button', { name: 'Apply filter' });
-    expect(apply).toBeDisabled();
-    fireEvent.change(screen.getByLabelText('End date (exclusive)'), {
-      target: { value: '2019-11-09' },
-    });
+    expect(apply).toBeEnabled();
     fireEvent.click(apply);
 
     expect(onApply).toHaveBeenCalledWith({
       flux_frequency: 150,
       max_flux_mjy: 1500,
-      flux_start: '2019-11-08T00:00:00Z',
-      flux_end: '2019-11-09T00:00:00Z',
     });
   });
 
