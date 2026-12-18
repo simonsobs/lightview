@@ -1,3 +1,21 @@
+export type FluxStatistic = 'median_30d' | 'median_all_time' | 'latest';
+
+export type FluxFilter = {
+  flux_frequency: number;
+  flux_statistic?: FluxStatistic;
+  min_flux_mjy?: number;
+  max_flux_mjy?: number;
+};
+
+export type FluxSummary = {
+  median_mjy: number;
+  all_time_median_mjy: number;
+  latest_flux_mjy: number;
+  all_time_sample_count: number;
+  window_end: string;
+  sample_count: number;
+};
+
 type SourceBase<Coordinate extends number | null = number> = {
   source_id: string;
   ra: Coordinate;
@@ -34,6 +52,7 @@ export type SourceResponse<Coordinate extends number | null = number> =
     } | null;
     properties?: {
       median_flux: Record<string, number>;
+      flux_summaries?: Record<string, FluxSummary>;
     };
   } & Partial<SourceReview>;
 
@@ -289,5 +308,6 @@ export interface SkySource {
   name: string;
   properties?: {
     median_flux: Record<string, number>;
+    flux_summaries?: Record<string, FluxSummary>;
   };
 }

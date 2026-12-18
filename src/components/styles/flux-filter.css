@@ -3,9 +3,17 @@
   "filter details" display in the header
 */
 
+.flux-filter-header {
+  display: flex;
+  flex: 1 1 460px;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 8px;
+}
+
 .flux-filter-controls {
   align-self: center;
-  width: 250px;
+  margin-inline-start: auto;
 }
 
 .flux-filter-btn-container {
@@ -69,16 +77,16 @@
 }
 
 .flux-filter-menu {
-  position: absolute;
-  z-index: 110;
-  padding: 5px;
-  right: 3px;
+  position: relative;
+  box-sizing: border-box;
+  width: min(360px, 100%);
+  margin-inline-start: auto;
+  padding: 10px;
   display: flex;
   flex-direction: column;
 }
 
 .flux-filter-menu > label {
-  width: 300px;
   display: flex;
   flex-direction: column;
   font-weight: bold;
@@ -95,24 +103,37 @@
   border-radius: 5px;
 }
 
-.min-max-inputs {
-  display: flex;
-  column-gap: 10px;
-  align-items: end;
-  margin: 0 10px;
+.flux-filter-menu fieldset {
+  min-width: 0;
+  display: grid;
+  gap: 6px;
+  margin: 0 0 8px;
+  padding: 8px;
 }
 
+.flux-filter-menu fieldset > label,
 .min-max-inputs > label {
-  display: flex;
-  flex-direction: column;
-  font-weight: bold;
-  font-size: 11px;
-  font-style: italic;
-  flex-grow: 1;
+  display: grid;
+  gap: 4px;
+}
+
+.flux-filter-menu fieldset p {
+  margin: 0;
+}
+
+.min-max-inputs {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.flux-filter-menu input {
+  min-width: 0;
+  color-scheme: dark;
 }
 
 .filter-details-container {
-  width: 300px;
+  min-width: 0;
 }
 
 .active-filter-subtitle-container {
@@ -126,7 +147,6 @@
 .active-filter-count,
 .active-filter-details {
   margin: 0;
-  text-wrap: nowrap;
 }
 
 .active-filter-count {
@@ -139,12 +159,12 @@
   font-size: 12px;
 }
 
-.apply-filter-btn.disabled {
+.apply-filter-btn:disabled {
   cursor: not-allowed;
   opacity: 0.5;
 }
 
-.apply-filter-btn.disabled:hover {
+.apply-filter-btn:disabled:hover {
   cursor: not-allowed;
   border-color: inherit;
 }

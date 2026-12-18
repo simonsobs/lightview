@@ -7,18 +7,12 @@ import {
   useState,
 } from 'react';
 import { Link } from 'react-router';
-import SourceFluxFilter from './SourceFluxFilter';
 import {
   CATALOG_SEARCH_CONE_RADIUS_ARCMIN,
   CATALOG_SEARCH_FOV_DEG,
   CONE_SEARCH_FOV_MARGIN,
-  MIN_MAX_FLUX_VALUES,
 } from '../configs/constants';
-import {
-  FREQUENCY_COLORS,
-  SO_FALLBACK_COLOR,
-  frequencyKey,
-} from '../configs/socolors';
+import { FREQUENCY_COLORS, SO_FALLBACK_COLOR } from '../configs/socolors';
 import { ALL_SKY_ALADIN_SURVEY } from '../configs/cds';
 import { SkyExplorerProps } from './SkyExplorer';
 import { SkySource } from '../types';
@@ -35,11 +29,11 @@ import { coneSearchResultsPath } from '../utils/coneSearch';
 import { CloseIcon } from './icons/CloseIcon';
 import { LinkOutIcon } from './icons/LinkOutIcon';
 
-type AllSkyMapProps = SkyExplorerProps & {
+type AllSkyMapProps = Pick<
+  SkyExplorerProps,
+  'sources' | 'onSourceClick' | 'height'
+> & {
   appliedBand: string;
-  setAppliedBand: (band: string) => void;
-  appliedRange: number[];
-  setAppliedRange: (fluxes: number[]) => void;
   visibleSources: SkySource[];
   /** Called with the ids of every source (filtered or not) within the map's current field of
    * view, once the camera settles; only called when that set actually changes. */
@@ -49,9 +43,7 @@ type AllSkyMapProps = SkyExplorerProps & {
   onLoadStatusChange: (status: AladinLoadStatus) => void;
 };
 
-// Height of the map's area when it's failed to load. Provides enough space for its error message
-// and the filter menu, so the table (which SkyExplorer then filters by cone search itself) isn't
-// pushed so far below an empty map. The Aladin container itself keeps its full size, just taken
+// Height of the map area when it fails to load. The Aladin container itself keeps its full size, just taken
 // out of the layout (see the render below), so a late-loading Aladin still measures a full-size map.
 const FAILED_MAP_HEIGHT = 200;
 
@@ -118,29 +110,21 @@ const getShapeFunction =
     canvasCtx.closePath();
     // Sets AllSkyMap marker colors to the filter's applied freq band, if selected
     // and defined in FREQUENCY_COLORS
-    const freq = Number(appliedBand.split('_')[1]);
-    canvasCtx.fillStyle =
-      FREQUENCY_COLORS[frequencyKey(freq)] ?? SO_FALLBACK_COLOR;
+    canvasCtx.fillStyle = FREQUENCY_COLORS[appliedBand] ?? SO_FALLBACK_COLOR;
     canvasCtx.globalAlpha = 0.8;
     canvasCtx.fill();
   };
 
 /**
  * Renders every source's (RA, Dec) position on an all-sky Mollweide projection using
- * Aladin Lite (loaded globally as window.A by loadAladinScript in utils/initAladin.ts);
+ * Aladin Lite (loaded by initAladin);
  * see AladinViewer.tsx for the same pattern used on the Source page
  */
 function AllSkyMap({
   sources,
-  bands,
-  title = 'Sources by position',
-  subtitle = "Click a source's marker to preview its light curve",
   height = 600,
   onSourceClick,
   appliedBand,
-  setAppliedBand,
-  appliedRange,
-  setAppliedRange,
   visibleSources,
   setInViewIds,
   onLoadStatusChange,
@@ -412,7 +396,7 @@ function AllSkyMap({
     // This must only run once for the component's whole lifetime, aside from a reload (see
     // setClickedSourceIdRef comment above for why setClickedSourceId itself isn't a dependency
     // here).
-  }, [contextRecoveryCount]);
+  }, [contextRecoveryCount, height]);
 
   // Recomputes the in-view set whenever the view actually changes, by checking its center, zoom
   // and size every frame, rather than relying on Aladin's positionChanged/zoomChanged events.
@@ -532,7 +516,7 @@ function AllSkyMap({
         }
       });
     });
-  }, [visibleSources, appliedBand, viewerGeneration, guard]);
+  }, [sources, visibleSources, appliedBand, viewerGeneration, guard]);
 
   // Centers and zooms on a target from the navigation bar's catalog or cone search, then pins a
   // popup (position and a link-out) to it until dismissed. A named object gets a
@@ -698,39 +682,8 @@ function AllSkyMap({
     recover();
   }, [recover]);
 
-  // Stable identities so the memoized SourceFluxFilter doesn't re-render just because AllSkyMap
-  // re-rendered for an unrelated reason (e.g. hoveredSource changing on every mouse move). The
-  // setters are SkyExplorer's useState setters, so they never change either.
-  const handleApplyFilter = useCallback(
-    (band: string, range: number[]) => {
-      setAppliedBand(band);
-      setAppliedRange(range);
-    },
-    [setAppliedBand, setAppliedRange]
-  );
-
-  const handleClearFilter = useCallback(() => {
-    setAppliedBand('');
-    setAppliedRange(MIN_MAX_FLUX_VALUES);
-  }, [setAppliedBand, setAppliedRange]);
-
   return (
     <div className="all-sky-wrapper">
-      <div className="all-sky-header">
-        <div className="title-container">
-          <p className="title-text">{title}</p>
-          <p className="subtitle-text">{subtitle}</p>
-        </div>
-        <SourceFluxFilter
-          sources={sources}
-          bands={bands}
-          visibleCount={visibleSources.length}
-          appliedBand={appliedBand}
-          appliedRange={appliedRange}
-          onApply={handleApplyFilter}
-          onClear={handleClearFilter}
-        />
-      </div>
       <div
         className="webgl-context-lost-host"
         style={

@@ -189,7 +189,11 @@ footer {
 .all-sky-header {
   display: flex;
   justify-content: space-between;
-  margin: 0 4px;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 8px;
+  color: white;
+  padding: 4px 8px;
 }
 
 /* Shared with Lightcurve.tsx's own title-container - position:absolute overlays the title on

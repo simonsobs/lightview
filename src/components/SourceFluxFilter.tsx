@@ -1,92 +1,97 @@
 import { memo, useState } from 'react';
 import FluxFilterMenu from './FluxFilterMenu';
 import TooltipButton from './TooltipButton';
-import type { SkySource } from '../types';
+import { FLUX_STATISTICS } from '../configs/constants';
+import type { FluxFilter } from '../types';
 import './styles/flux-filter.css';
 
 interface SourceFluxFilterProps {
-  sources: SkySource[];
+  totalCount: number;
   bands: Set<string>;
   visibleCount: number;
-  appliedBand: string;
-  appliedRange: number[];
-  onApply: (band: string, range: number[]) => void;
+  filter: FluxFilter | null;
+  onApply: (filter: FluxFilter) => void;
   onClear: () => void;
 }
 
 /**
  * Header controls for filtering the all-sky map's sources by frequency band + median flux
  * range: the source count and filter status, the button that opens the filter menu,
- * and the menu itself. Memoized because AllSkyMap re-renders on every hovered-marker change
- * (mousemove over the sky map), which has nothing to do with this filter UI.
+ * and the menu itself.
  */
 function SourceFluxFilter({
-  sources,
+  totalCount,
   bands,
   visibleCount,
-  appliedBand,
-  appliedRange,
+  filter,
   onApply,
   onClear,
 }: SourceFluxFilterProps) {
   const [showFluxFilter, setShowFluxFilter] = useState(false);
-  const hasActiveFilter = appliedBand !== '';
+  const clearFilter = () => {
+    onClear();
+    setShowFluxFilter(false);
+  };
 
   return (
     <>
-      <div className="filter-details-container">
-        {/* Counts sources across the whole sky. The number depends only on the filter, unlike the table's 
+      <div className="flux-filter-header">
+        <div className="filter-details-container">
+          {/* Counts sources across the whole sky. The number depends only on the filter, unlike the table's
           count below the map, which follows the map's view */}
-        <p className="active-filter-count">
-          {hasActiveFilter
-            ? `${visibleCount.toLocaleString()} of ${sources.length.toLocaleString()} sources match`
-            : `${sources.length.toLocaleString()} sources`}
-        </p>
-        {/* Always rendered, so the header keeps its height when a filter is applied or cleared */}
-        <div className="active-filter-subtitle-container">
-          {hasActiveFilter ? (
-            <>
+          <p className="active-filter-count">
+            {filter
+              ? `${visibleCount.toLocaleString()} of ${totalCount.toLocaleString()} sources match`
+              : `${totalCount.toLocaleString()} sources`}
+          </p>
+          {/* Always rendered, so the header keeps its height when a filter is applied or cleared */}
+          <div className="active-filter-subtitle-container">
+            {filter ? (
+              <>
+                <p className="active-filter-details subtitle-text">
+                  {filter.flux_frequency} GHz ·{' '}
+                  {FLUX_STATISTICS[filter.flux_statistic ?? 'median_30d'].label}
+                  {filter.min_flux_mjy !== undefined &&
+                    ` ≥ ${filter.min_flux_mjy} mJy`}
+                  {filter.max_flux_mjy !== undefined &&
+                    ` ≤ ${filter.max_flux_mjy} mJy`}
+                </p>
+                <TooltipButton
+                  buttonClassName="clear-filter-btn"
+                  tooltipClassName="clear-filter-btn-tooltip"
+                  tooltipText="Clear filter"
+                  ariaLabel="Clear filter"
+                  onClick={clearFilter}
+                >
+                  ❌
+                </TooltipButton>
+              </>
+            ) : (
               <p className="active-filter-details subtitle-text">
-                Filtered on {appliedBand} from {appliedRange[0]} to{' '}
-                {appliedRange[1]} mJy
+                No filter applied
               </p>
-              <TooltipButton
-                buttonClassName="clear-filter-btn"
-                tooltipClassName="clear-filter-btn-tooltip"
-                tooltipText="Clear filter"
-                ariaLabel="Clear filter"
-                onClick={onClear}
-              >
-                ❌
-              </TooltipButton>
-            </>
-          ) : (
-            <p className="active-filter-details subtitle-text">
-              No filter applied
-            </p>
-          )}
+            )}
+          </div>
         </div>
-      </div>
-      <div className="flux-filter-controls">
-        <div className="flux-filter-btn-container">
-          <TooltipButton
-            buttonClassName="flux-filter-btn"
-            tooltipClassName="flux-filter-btn-tooltip"
-            tooltipText="Open the filter menu"
-            onClick={() => setShowFluxFilter(true)}
-          >
-            Filter by median flux
-          </TooltipButton>
+        <div className="flux-filter-controls">
+          <div className="flux-filter-btn-container">
+            <TooltipButton
+              buttonClassName="flux-filter-btn"
+              tooltipClassName="flux-filter-btn-tooltip"
+              tooltipText="Open the filter menu"
+              onClick={() => setShowFluxFilter(true)}
+            >
+              Filter by flux
+            </TooltipButton>
+          </div>
         </div>
       </div>
       {showFluxFilter && (
         <FluxFilterMenu
-          sources={sources}
           bands={bands}
-          initialBand={appliedBand}
-          initialRange={appliedRange}
+          initialFilter={filter}
           onApply={onApply}
-          onClear={onClear}
+          onClear={clearFilter}
           onClose={() => setShowFluxFilter(false)}
         />
       )}

@@ -1,6 +1,7 @@
 import {
   useCallback,
   useDeferredValue,
+  useEffect,
   useMemo,
   useRef,
   useState,
@@ -8,8 +9,15 @@ import {
 import { Link } from 'react-router';
 import { ColumnDef, InitialTableState } from '@tanstack/react-table';
 import AllSkyMap from './AllSkyMap';
-import { SkySource, DataFileExtensions } from '../types';
-import { DATA_EXT_OPTIONS, MIN_MAX_FLUX_VALUES } from '../configs/constants';
+import SourceFluxFilter from './SourceFluxFilter';
+import { frequencyKey } from '../configs/socolors';
+import {
+  SkySource,
+  DataFileExtensions,
+  FluxFilter,
+  hasPosition,
+} from '../types';
+import { DATA_EXT_OPTIONS, FLUX_STATISTICS } from '../configs/constants';
 import { Table } from './Table';
 import { DownloadIcon } from './icons/DownloadIcon';
 import { LinkOutIcon } from './icons/LinkOutIcon';
@@ -29,8 +37,9 @@ export interface SkyExplorerProps {
   height?: number;
 }
 
-// Module-level so its identity never changes; the table is paginated because at the default
-// all-sky zoom every source is in view.
+const EMPTY_SOURCES: SkySource[] = [];
+
+// At the default all-sky zoom every source is in view.
 const TABLE_INITIAL_STATE: InitialTableState = {
   pagination: { pageSize: 25 },
 };
@@ -66,21 +75,65 @@ export function SkyExplorer({
   sources,
   bands,
   onSourceClick,
+  title = 'Sources by position',
+  subtitle = "Click a source's marker to preview its light curve",
+  height,
 }: SkyExplorerProps) {
-  const [appliedBand, setAppliedBand] = useState('');
-  const [appliedRange, setAppliedRange] = useState(MIN_MAX_FLUX_VALUES);
-  // The set of sources currently shown on the map. Derived (rather than copied into its own
-  // state on "Apply") so that it automatically recomputes if `sources` itself changes (e.g. a
-  // refetch) while a filter is active; otherwise, a stale filter snapshot would keep hiding
-  // markers from the old source list after the catalog below has already been rebuilt with new
-  // ones.
-  const visibleSources = useMemo(() => {
-    if (appliedBand === '') return sources;
-    return sources.filter((s) => {
-      const flux = s.properties?.median_flux[appliedBand];
-      return flux != null && flux >= appliedRange[0] && flux <= appliedRange[1];
-    });
-  }, [sources, appliedBand, appliedRange]);
+  const [fluxFilter, setFluxFilter] = useState<FluxFilter | null>(null);
+  const [filterResult, setFilterResult] = useState<{
+    filter: FluxFilter;
+    sources: SkySource[];
+    error?: string;
+  } | null>(null);
+  useEffect(() => {
+    if (!fluxFilter) return;
+    let active = true;
+    lightcurveApi.getSources(fluxFilter).then(
+      (rows) => {
+        if (!active) return;
+        setFilterResult({
+          filter: fluxFilter,
+          sources: rows.filter(hasPosition).map((row) => ({
+            sourceId: row.source_id,
+            name: row.name,
+            ra: row.ra,
+            dec: row.dec,
+            properties: row.properties,
+          })),
+        });
+      },
+      (error: unknown) => {
+        if (active)
+          setFilterResult({
+            filter: fluxFilter,
+            sources: [],
+            error: error instanceof Error ? error.message : String(error),
+          });
+      }
+    );
+    return () => {
+      active = false;
+    };
+  }, [fluxFilter]);
+  const frequency = fluxFilter?.flux_frequency;
+  const statistic = fluxFilter?.flux_statistic ?? 'median_30d';
+  const { label: fluxLabel, field: fluxField } = FLUX_STATISTICS[statistic];
+  const appliedBand = frequency === undefined ? '' : frequencyKey(frequency);
+  const clearFilter = useCallback(() => setFluxFilter(null), []);
+  const visibleSources = fluxFilter
+    ? filterResult?.filter === fluxFilter
+      ? filterResult.sources
+      : EMPTY_SOURCES
+    : sources;
+
+  const mapSources = useMemo(() => {
+    if (visibleSources === sources || !visibleSources.length) return sources;
+    const known = new Set(sources.map((source) => source.sourceId));
+    const added = visibleSources.filter(
+      (source) => !known.has(source.sourceId)
+    );
+    return added.length ? [...sources, ...added] : sources;
+  }, [sources, visibleSources]);
 
   // Ids of every source (filtered or not) within the map's current field of view, reported by
   // AllSkyMap once the camera settles after a pan/zoom/resize. null until Aladin has
@@ -155,15 +208,32 @@ export function SkyExplorer({
       ...POSITION_COLUMNS,
       {
         header:
-          'Median Flux' +
-          (appliedBand === '' ? ', (unselected)' : `, ${appliedBand} (mJy)`),
-        accessorFn: (row) => row.properties?.median_flux[appliedBand],
-        cell: ({ row }) => {
-          const flux = row.original.properties?.median_flux[appliedBand];
+          frequency === undefined
+            ? 'Flux'
+            : `${fluxLabel}, ${frequency} GHz (mJy)`,
+        accessorFn: (row) => {
+          const summary = row.properties?.flux_summaries?.[appliedBand];
+          return (
+            summary?.[fluxField] ??
+            (statistic === 'median_30d'
+              ? row.properties?.median_flux[appliedBand]
+              : undefined)
+          );
+        },
+        cell: ({ row, getValue }) => {
+          const flux = getValue<number | undefined>();
+          const windowEnd =
+            row.original.properties?.flux_summaries?.[appliedBand]?.window_end;
           return flux == null ? (
-            '-'
+            'No data'
           ) : (
-            <span title={String(flux)}>{flux.toFixed(3)}</span>
+            <span
+              title={
+                windowEnd ? `Latest usable observation ${windowEnd}` : undefined
+              }
+            >
+              {flux.toFixed(3)}
+            </span>
           );
         },
         enableSorting: appliedBand === '' ? false : true,
@@ -222,24 +292,51 @@ export function SkyExplorer({
         enableSorting: false,
       },
     ];
-  }, [appliedBand, handlePreview, dataDownloadExt]);
+  }, [
+    appliedBand,
+    frequency,
+    fluxLabel,
+    fluxField,
+    statistic,
+    handlePreview,
+    dataDownloadExt,
+  ]);
 
   return (
     <>
       <div ref={mapRef}>
+        <div className="all-sky-header">
+          <div className="title-container">
+            <p className="title-text">{title}</p>
+            {mapStatus !== 'failed' && (
+              <p className="subtitle-text">{subtitle}</p>
+            )}
+          </div>
+          <SourceFluxFilter
+            totalCount={mapSources.length}
+            bands={bands}
+            visibleCount={visibleSources.length}
+            filter={fluxFilter}
+            onApply={setFluxFilter}
+            onClear={clearFilter}
+          />
+        </div>
         <AllSkyMap
-          sources={sources}
-          bands={bands}
+          sources={mapSources}
+          height={height}
           onSourceClick={onSourceClick}
           appliedBand={appliedBand}
-          setAppliedBand={setAppliedBand}
-          appliedRange={appliedRange}
-          setAppliedRange={setAppliedRange}
           visibleSources={visibleSources}
           setInViewIds={setInViewIds}
           onLoadStatusChange={setMapStatus}
         />
       </div>
+      {fluxFilter && filterResult?.filter !== fluxFilter && (
+        <p role="status">Applying flux filter…</p>
+      )}
+      {fluxFilter &&
+        filterResult?.filter === fluxFilter &&
+        filterResult.error && <p role="alert">{filterResult.error}</p>}
       {fallbackCone && (
         <div className="all-sky-cone-fallback" role="status">
           <p>
