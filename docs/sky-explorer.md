@@ -46,15 +46,16 @@ Clicking a marker opens a preview panel with the source's light curve, broken ou
 - Click another marker to switch the preview to that source.
 - Close the preview with the close button (✕) or the `Escape` key.
 
-### Filtering by median flux
+### Filtering by flux
 
 The header above the map shows the total number of sources, for example _4,500 sources_, with _No filter applied_ below it. This count covers the whole sky, so it doesn't change as you pan or zoom. To show only sources within a certain brightness range in one frequency band:
 
-1. Click **Filter by median flux** and choose a **Frequency band**.
-2. Enter a minimum, a maximum, or both, in mJy. Leave either bound blank to keep that side open. Both bounds are inclusive.
-3. Click **Apply filter**.
+1. Click **Filter by flux** and choose a **Frequency band**.
+2. Choose **30-day median flux**, **All-time median flux**, or **Latest flux measurement**.
+3. Enter a minimum, a maximum, or both, in mJy. Leave either bound blank to keep that side open. Both bounds are inclusive.
+4. Click **Apply filter**.
 
-For each source, LightView uses the 30 days ending at its latest usable observation in the band and takes the median for each array in that window, then averages those medians with equal weight. The map and table show sources whose resulting band flux is within the chosen range. The filter opens above the sky map and is available when the map cannot load. A measured zero can match the filter. Sources without usable measurements in the series and window are excluded. The header shows the match count across the whole sky. The table shows each source's median for the selected series. Hover over a median to see the latest usable observation included in it.
+The 30-day window ends at each source's latest usable observation in the band. Both median choices average the per-array medians with equal weight. **Latest flux measurement** uses the single newest usable measurement in the band. The map and table use the same stored statistic. A measured zero can match the filter. Sources without usable measurements in the band are excluded. The header shows the match count across the whole sky. Hover over a flux value to see the time of the latest usable observation.
 
 To remove the filter, click the ❌ next to the active-filter summary, or click **Clear filter** in the filter menu.
 
@@ -63,7 +64,7 @@ To remove the filter, click the ❌ next to the active-filter summary, or click 
 The table below the map lists the sources that are both:
 
 - within the map's current field of view, and
-- not hidden by an active median flux filter.
+- not hidden by an active flux filter.
 
 When the map is fully zoomed out, the table lists every source. As you zoom in or pan, it narrows to the part of the sky you're looking at. The table updates once the map stops moving.
 

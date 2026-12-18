@@ -17,7 +17,7 @@ import {
   FluxFilter,
   hasPosition,
 } from '../types';
-import { DATA_EXT_OPTIONS } from '../configs/constants';
+import { DATA_EXT_OPTIONS, FLUX_STATISTICS } from '../configs/constants';
 import { Table } from './Table';
 import { DownloadIcon } from './icons/DownloadIcon';
 import { LinkOutIcon } from './icons/LinkOutIcon';
@@ -116,6 +116,8 @@ export function SkyExplorer({
     };
   }, [fluxFilter]);
   const frequency = fluxFilter?.flux_frequency;
+  const statistic = fluxFilter?.flux_statistic ?? 'median_30d';
+  const { label: fluxLabel, field: fluxField } = FLUX_STATISTICS[statistic];
   const appliedBand = frequency === undefined ? '' : frequencyKey(frequency);
   const clearFilter = useCallback(() => setFluxFilter(null), []);
   const visibleSources = fluxFilter
@@ -206,13 +208,20 @@ export function SkyExplorer({
       ...POSITION_COLUMNS,
       {
         header:
-          'Median Flux' +
-          (frequency === undefined
-            ? ', (unselected)'
-            : `, ${frequency} GHz (mJy)`),
-        accessorFn: (row) => row.properties?.median_flux[appliedBand],
-        cell: ({ row }) => {
-          const flux = row.original.properties?.median_flux[appliedBand];
+          frequency === undefined
+            ? 'Flux'
+            : `${fluxLabel}, ${frequency} GHz (mJy)`,
+        accessorFn: (row) => {
+          const summary = row.properties?.flux_summaries?.[appliedBand];
+          return (
+            summary?.[fluxField] ??
+            (statistic === 'median_30d'
+              ? row.properties?.median_flux[appliedBand]
+              : undefined)
+          );
+        },
+        cell: ({ row, getValue }) => {
+          const flux = getValue<number | undefined>();
           const windowEnd =
             row.original.properties?.flux_summaries?.[appliedBand]?.window_end;
           return flux == null ? (
@@ -283,7 +292,15 @@ export function SkyExplorer({
         enableSorting: false,
       },
     ];
-  }, [appliedBand, frequency, handlePreview, dataDownloadExt]);
+  }, [
+    appliedBand,
+    frequency,
+    fluxLabel,
+    fluxField,
+    statistic,
+    handlePreview,
+    dataDownloadExt,
+  ]);
 
   return (
     <>

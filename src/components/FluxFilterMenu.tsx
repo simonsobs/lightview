@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { frequencyKey } from '../configs/socolors';
-import type { FluxFilter } from '../types';
+import { FLUX_STATISTICS } from '../configs/constants';
+import type { FluxFilter, FluxStatistic } from '../types';
 
 interface FluxFilterMenuProps {
   bands: Set<string>;
@@ -19,6 +20,9 @@ export default function FluxFilterMenu({
 }: FluxFilterMenuProps) {
   const [band, setBand] = useState(
     initialFilter ? frequencyKey(initialFilter.flux_frequency) : ''
+  );
+  const [statistic, setStatistic] = useState<FluxStatistic>(
+    initialFilter?.flux_statistic ?? 'median_30d'
   );
   const [minimum, setMinimum] = useState(
     String(initialFilter?.min_flux_mjy ?? '')
@@ -41,6 +45,7 @@ export default function FluxFilterMenu({
         if (!band || invalidRange) return;
         onApply({
           flux_frequency: Number(band.slice(1)),
+          flux_statistic: statistic,
           min_flux_mjy: min,
           max_flux_mjy: max,
         });
@@ -68,12 +73,23 @@ export default function FluxFilterMenu({
             ))}
         </select>
       </label>
+      <label>
+        Flux statistic
+        <select
+          value={statistic}
+          onChange={(event) =>
+            setStatistic(event.target.value as FluxStatistic)
+          }
+        >
+          {Object.entries(FLUX_STATISTICS).map(([key, { label }]) => (
+            <option key={key} value={key}>
+              {label}
+            </option>
+          ))}
+        </select>
+      </label>
       <fieldset>
-        <legend>Median flux (mJy)</legend>
-        <p>
-          Array medians use the 30 days ending at each source’s latest usable
-          observation in the band and are averaged with equal weight.
-        </p>
+        <legend>Flux range (mJy)</legend>
         <div className="min-max-inputs">
           <label>
             Minimum (optional){' '}

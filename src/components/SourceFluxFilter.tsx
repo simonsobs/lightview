@@ -1,6 +1,7 @@
 import { memo, useState } from 'react';
 import FluxFilterMenu from './FluxFilterMenu';
 import TooltipButton from './TooltipButton';
+import { FLUX_STATISTICS } from '../configs/constants';
 import type { FluxFilter } from '../types';
 import './styles/flux-filter.css';
 
@@ -48,12 +49,12 @@ function SourceFluxFilter({
             {filter ? (
               <>
                 <p className="active-filter-details subtitle-text">
-                  {filter.flux_frequency} GHz median flux
+                  {filter.flux_frequency} GHz ·{' '}
+                  {FLUX_STATISTICS[filter.flux_statistic ?? 'median_30d'].label}
                   {filter.min_flux_mjy !== undefined &&
                     ` ≥ ${filter.min_flux_mjy} mJy`}
                   {filter.max_flux_mjy !== undefined &&
                     ` ≤ ${filter.max_flux_mjy} mJy`}
-                  {' · 30 days ending at last usable observation'}
                 </p>
                 <TooltipButton
                   buttonClassName="clear-filter-btn"
@@ -80,7 +81,7 @@ function SourceFluxFilter({
               tooltipText="Open the filter menu"
               onClick={() => setShowFluxFilter(true)}
             >
-              Filter by median flux
+              Filter by flux
             </TooltipButton>
           </div>
         </div>

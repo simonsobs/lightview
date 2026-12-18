@@ -38,7 +38,7 @@ describe('SourceFluxFilter header', () => {
 
     expect(screen.getByText('250 of 4,500 sources match')).toBeInTheDocument();
     expect(
-      screen.getByText(/150 GHz median flux ≤ 1500 mJy/)
+      screen.getByText(/150 GHz · 30-day median flux ≤ 1500 mJy/)
     ).toBeInTheDocument();
     expect(
       screen.getByRole('button', { name: 'Clear filter' })
@@ -54,9 +54,7 @@ describe('SourceFluxFilter header', () => {
       onClear
     );
 
-    fireEvent.click(
-      screen.getByRole('button', { name: 'Filter by median flux' })
-    );
+    fireEvent.click(screen.getByRole('button', { name: 'Filter by flux' }));
     const menu = screen.getByRole('form', { name: 'Flux filter' });
     fireEvent.click(within(menu).getByRole('button', { name: 'Clear filter' }));
 
@@ -68,9 +66,7 @@ describe('SourceFluxFilter header', () => {
   it('accepts a maximum above 5 mJy', () => {
     const onApply = renderFilter(null, 4500);
 
-    fireEvent.click(
-      screen.getByRole('button', { name: 'Filter by median flux' })
-    );
+    fireEvent.click(screen.getByRole('button', { name: 'Filter by flux' }));
     fireEvent.change(screen.getByLabelText('Frequency band'), {
       target: { value: 'f150' },
     });
@@ -83,6 +79,7 @@ describe('SourceFluxFilter header', () => {
 
     expect(onApply).toHaveBeenCalledWith({
       flux_frequency: 150,
+      flux_statistic: 'median_30d',
       max_flux_mjy: 1500,
     });
   });
@@ -93,9 +90,7 @@ describe('SourceFluxFilter header', () => {
       250
     );
 
-    fireEvent.click(
-      screen.getByRole('button', { name: 'Filter by median flux' })
-    );
+    fireEvent.click(screen.getByRole('button', { name: 'Filter by flux' }));
     fireEvent.change(screen.getByLabelText('Maximum (optional)'), {
       target: { value: '' },
     });
@@ -103,9 +98,28 @@ describe('SourceFluxFilter header', () => {
     const apply = screen.getByRole('button', { name: 'Apply filter' });
     expect(apply).toBeEnabled();
     fireEvent.click(apply);
-    const [filter] = onApply.mock.calls[0];
-    expect(filter.flux_frequency).toBe(150);
-    expect(filter.min_flux_mjy).toBe(100);
-    expect(filter.max_flux_mjy).toBeUndefined();
+    expect(onApply).toHaveBeenCalledWith({
+      flux_frequency: 150,
+      flux_statistic: 'median_30d',
+      min_flux_mjy: 100,
+      max_flux_mjy: undefined,
+    });
+  });
+  it('can apply the all-time median', () => {
+    const onApply = renderFilter(null, 4500);
+    fireEvent.click(screen.getByRole('button', { name: 'Filter by flux' }));
+    fireEvent.change(screen.getByLabelText('Frequency band'), {
+      target: { value: 'f150' },
+    });
+    fireEvent.change(screen.getByLabelText('Flux statistic'), {
+      target: { value: 'median_all_time' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Apply filter' }));
+    expect(onApply).toHaveBeenCalledWith(
+      expect.objectContaining({
+        flux_frequency: 150,
+        flux_statistic: 'median_all_time',
+      })
+    );
   });
 });

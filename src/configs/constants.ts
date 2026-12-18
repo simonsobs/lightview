@@ -1,3 +1,4 @@
+import type { FluxStatistic, FluxSummary } from '../types';
 import { BinningStrategy } from '../types';
 
 export const DEFAULT_NEARBY_SOURCE_RADIUS = 1.5;
@@ -46,7 +47,6 @@ export const DEFAULT_HOMEPAGE_PLOT_LAYOUT = {
   height: DEFAULT_PLOT_LAYOUT.height * 0.75,
 };
 
-
 /** Horizontal FOV (degrees) the all-sky map zooms to after a "Search by catalog via SIMBAD" lookup */
 export const CATALOG_SEARCH_FOV_DEG = 10;
 
@@ -80,3 +80,12 @@ export const IS_CROSSMATCH_ENABLED: boolean =
 
 export const CONTACT_EMAIL =
   (import.meta.env.VITE_CONTACT_EMAIL as string) ?? 'noop';
+
+export const FLUX_STATISTICS = {
+  median_30d: { label: '30-day median flux', field: 'median_mjy' },
+  median_all_time: {
+    label: 'All-time median flux',
+    field: 'all_time_median_mjy',
+  },
+  latest: { label: 'Latest flux measurement', field: 'latest_flux_mjy' },
+} satisfies Record<FluxStatistic, { label: string; field: keyof FluxSummary }>;
